@@ -101,7 +101,7 @@ class_factor: {A1: 1.0, B1: 1.5, C1: 2.5, R1: 4.0}
 
 `a` / `b` select by type, tag, group or `*`. Piping cost per metre = size [in] x class factor
 (x 1.15 if the tag has an insulation code), with size and class read from the line tag.
-`pid2layout layout ... --optimize [--iters 40000 --seed 7]` minimises the total.
+`pid2layout ... --optimize [--iters 40000 --seed 7]` minimises the total.
 
 ## Checks
 
@@ -124,3 +124,27 @@ drawing:
 ```
 
 Used when the command line says `ask` (the default) and nobody is at a terminal to answer; `--color yes|no` and `--lines yes|no` override it.
+
+## Plot outline and keep-out areas (optional)
+
+Instead of `size`, give the corner points of an irregular plot; areas where nothing may be
+placed (existing buildings, roads, no-go zones) go in `keep_out`. Both are filled in for you
+when the site comes from a DXF (`--site`).
+
+```yaml
+plot:
+  boundary: [[0, 0], [100, 0], [100, 55], [80, 78], [0, 78]]
+  keep_out:
+    - {name: Existing warehouse, poly: [[2, 62], [22, 62], [22, 76], [2, 76]]}
+```
+
+## Roads along a plot edge
+
+```yaml
+  - {tag: RD-01, type: road, edge: S, W: 6}                     # full south edge
+  - {tag: RD-02, type: road, edge: N, L: 54, align: E, W: 4.8}  # 54 m, at the east end
+```
+
+`edge: S|N|E|W` keeps the road on that edge when the plot size changes. On a site outline
+(`boundary` or `--site`) such roads are left out: draw the roads on the site DXF instead
+(layer ROAD), where they become keep-out areas.

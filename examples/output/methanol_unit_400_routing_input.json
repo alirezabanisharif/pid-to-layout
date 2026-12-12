@@ -11,12 +11,12 @@
   "units": "m; E=x east, N=y north, EL=z up",
   "plot": {
     "origin": [
-      0,
-      0
+      0.0,
+      0.0
     ],
     "size": [
-      86,
-      62
+      86.0,
+      62.0
     ]
   },
   "equipment": [
@@ -134,8 +134,8 @@
       "name": "Access road",
       "type": "road",
       "pos": [
-        43,
-        3
+        43.0,
+        3.0
       ],
       "rot": 0.0,
       "base_el": 0.0,
@@ -185,7 +185,7 @@
       "name": "Maintenance road",
       "type": "road",
       "pos": [
-        59,
+        59.0,
         59.6
       ],
       "rot": 0.0,

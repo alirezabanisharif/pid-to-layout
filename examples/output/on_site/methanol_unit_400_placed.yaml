@@ -1,0 +1,739 @@
+project:
+  company: ACME Process Engineering
+  title: Methanol synthesis unit 400 - plot plan
+  client: ACME Process
+  drawing_no: 400-PL-LAY-0001
+  rev: A
+  drawn: A. Banisharif
+  status: PRELIMINARY
+drawing:
+  color: true
+plot:
+  origin:
+  - 0
+  - 0
+  size:
+  - 86
+  - 62
+  grid:
+    x:
+    - 0.0
+    - 14.0
+    - 28.0
+    - 42.0
+    - 56.0
+    - 70.0
+    - 83.5
+    - 100.0
+    y:
+    - 0.0
+    - 15.0
+    - 34.0
+    - 53.0
+    - 78.0
+  placement_step: 0.5
+  boundary:
+  - - 0.0
+    - 0.0
+  - - 100.0
+    - 0.0
+  - - 100.0
+    - 55.0
+  - - 80.0
+    - 78.0
+  - - 0.0
+    - 78.0
+  keep_out:
+  - name: EXIST-BUILDING-1
+    poly:
+    - - 2.0
+      - 62.0
+    - - 22.0
+      - 62.0
+    - - 22.0
+      - 76.0
+    - - 2.0
+      - 76.0
+  - name: ROAD-2
+    poly:
+    - - 0.0
+      - 0.0
+    - - 100.0
+      - 0.0
+    - - 100.0
+      - 6.0
+    - - 0.0
+      - 6.0
+  site:
+    file: methanol_site.dxf
+    boundary_from: layer 'PERCEEL' (its name marks a site boundary)
+    units: $INSUNITS = 4
+    scale_to_m: 0.001
+    offset:
+    - 72500000.0
+    - 168300000.0
+    area_m2: 7570.0
+    keep_out: 2
+spacing:
+- a: fired_heater
+  b: compressor
+  min: 30.5
+- a: fired_heater
+  b: pump
+  min: 15.2
+- a: fired_heater
+  b: reactor
+  min: 15.2
+- a: fired_heater
+  b: drum
+  min: 15.2
+- a: fired_heater
+  b: hx
+  min: 15.2
+  except:
+  - E-401
+- a: fired_heater
+  b: rack
+  min: 15.2
+- a: compressor
+  b: compressor
+  min: 9.2
+- a: compressor
+  b: pump
+  min: 9.2
+- a: compressor
+  b: reactor
+  min: 15.2
+- a: compressor
+  b: drum
+  min: 15.2
+- a: compressor
+  b: hx
+  min: 9.2
+- a: compressor
+  b: rack
+  min: 9.2
+- a: pump
+  b: pump
+  min: 1.5
+- a: pump
+  b: reactor
+  min: 3.0
+- a: pump
+  b: drum
+  min: 3.0
+- a: pump
+  b: hx
+  min: 3.0
+- a: pump
+  b: rack
+  min: 3.0
+- a: reactor
+  b: drum
+  min: 7.6
+- a: reactor
+  b: hx
+  min: 4.6
+- a: reactor
+  b: rack
+  min: 4.6
+- a: drum
+  b: drum
+  min: 4.6
+- a: drum
+  b: hx
+  min: 3.0
+  except:
+  - E-404
+- a: drum
+  b: rack
+  min: 3.0
+- a: hx
+  b: hx
+  min: 1.5
+- a: hx
+  b: rack
+  min: 3.0
+class_factor:
+  A1: 1.0
+  B1: 1.5
+  C1: 2.5
+  H1: 3.0
+  R1: 4.0
+equipment:
+- tag: PR-01
+  name: Main pipe rack
+  type: rack
+  pos:
+  - 68.5
+  - 34.0
+  L: 62.0
+  W: 6
+  bay: 6
+  tiers:
+  - 6.0
+  - 8.5
+- tag: H-401
+  name: Steam reformer
+  type: fired_heater
+  pos:
+  - 10.5
+  - 37.5
+  L: 14
+  W: 24
+  H: 22
+  nozzles:
+  - id: N1
+    size: DN150
+    service: Mixed feed
+    face: E
+    elev: 18
+  - id: N2
+    size: DN300
+    service: Reformed gas
+    face: E
+    elev: 1.5
+    offset: -6
+  - id: FUEL
+    size: DN100
+    service: Fuel gas
+    face: S
+    elev: 1.0
+- tag: E-401
+  name: Syngas cooler (WHB)
+  type: horizontal_vessel
+  groups:
+  - hx
+  clearance: 1.2
+  L: 10
+  D: 2.6
+  cl_el: 3.0
+  nozzles:
+  - id: N1
+    size: DN300
+    service: Syngas in
+    face: W
+  - id: N2
+    size: DN300
+    service: Syngas out
+    face: E
+  pos:
+  - 25.5
+  - 38.0
+- tag: V-401
+  name: Condensate KO drum
+  type: vertical_vessel
+  groups:
+  - drum
+  clearance: 0.9
+  D: 1.8
+  H: 5.0
+  base_el: 1.0
+  nozzles:
+  - id: N1
+    size: DN300
+    service: Syngas in
+    face: shell
+    angle: 270
+    elev: 1.6
+  - id: N2
+    size: DN250
+    service: Gas out
+    face: top
+  - id: N4
+    size: DN80
+    service: Condensate
+    face: bottom
+  - id: N5
+    size: DN150
+    service: Spillback return
+    face: shell
+    angle: 90
+    elev: 2.0
+  pos:
+  - 52.0
+  - 42.0
+- tag: E-402
+  name: Feed/effluent exchanger
+  type: horizontal_vessel
+  groups:
+  - hx
+  pull: W
+  clearance: 1.2
+  L: 9
+  D: 1.5
+  cl_el: 2.5
+  nozzles:
+  - id: N1
+    size: DN250
+    service: Feed in (shell)
+    face: top
+    at:
+    - -3.8
+    - 0
+  - id: N2
+    size: DN250
+    service: Feed out (shell)
+    face: top
+    at:
+    - 3.8
+    - 0
+  - id: N3
+    size: DN250
+    service: Effluent in (tubes)
+    face: E
+  - id: N4
+    size: DN250
+    service: Effluent out (tubes)
+    face: W
+  pos:
+  - 69.0
+  - 47.5
+- tag: R-401
+  name: Methanol converter
+  type: vertical_vessel
+  groups:
+  - reactor
+  clearance: 1.5
+  D: 4.2
+  H: 11
+  base_el: 2.0
+  nozzles:
+  - id: N1
+    size: DN250
+    service: Feed in
+    face: top
+  - id: N2
+    size: DN250
+    service: Effluent out
+    face: bottom
+  pos:
+  - 80.5
+  - 47.5
+- tag: E-403
+  name: Trim cooler
+  type: horizontal_vessel
+  groups:
+  - hx
+  pull: W
+  clearance: 1.2
+  L: 9
+  D: 1.5
+  cl_el: 2.5
+  nozzles:
+  - id: N1
+    size: DN250
+    service: Process in
+    face: top
+    at:
+    - -3.8
+    - 0
+  - id: N2
+    size: DN250
+    service: Process out
+    face: bottom
+    at:
+    - 3.8
+    - 0
+  pos:
+  - 68.0
+  - 50.5
+- tag: V-402
+  name: HP separator
+  type: horizontal_vessel
+  groups:
+  - drum
+  clearance: 0.9
+  L: 6.5
+  D: 2.0
+  cl_el: 2.2
+  nozzles:
+  - id: N1
+    size: DN250
+    service: Inlet
+    face: top
+    at:
+    - -2.6
+    - 0
+  - id: N2
+    size: DN250
+    service: Gas out
+    face: top
+    at:
+    - 2.6
+    - 0
+  - id: N4
+    size: DN80
+    service: Crude methanol
+    face: bottom
+    at:
+    - -0.8
+    - 0
+  pos:
+  - 68.0
+  - 42.5
+- tag: T-401
+  name: Methanol column
+  type: column
+  groups:
+  - drum
+  clearance: 1.0
+  D: 2.4
+  H: 22
+  base_el: 3.0
+  nozzles:
+  - id: N1
+    size: DN500
+    service: Overhead vapour
+    face: top
+  - id: N4
+    size: DN100
+    service: Reflux
+    face: shell
+    angle: 180
+    elev: 20.5
+  - id: N5
+    size: DN80
+    service: Feed
+    face: shell
+    angle: 270
+    elev: 11
+  - id: N7
+    size: DN400
+    service: Reboiler return
+    face: shell
+    angle: 90
+    elev: 2.8
+  - id: N10
+    size: DN50
+    service: Bottoms
+    face: bottom
+  - id: N11
+    size: DN300
+    service: Reboiler draw
+    xyz:
+    - 0.6
+    - 0
+    - -0.2
+    dir:
+    - 0
+    - 0
+    - -1
+  pos:
+  - 43.5
+  - 56.0
+- tag: E-405
+  name: Column reboiler
+  type: horizontal_vessel
+  groups:
+  - hx
+  pull: E
+  clearance: 1.2
+  L: 6
+  D: 1.2
+  cl_el: 2.0
+  near: T-401
+  nozzles:
+  - id: N1
+    size: DN300
+    service: From column
+    face: bottom
+    at:
+    - -2.0
+    - 0
+  - id: N2
+    size: DN400
+    service: To column
+    face: top
+    at:
+    - 2.0
+    - 0
+  pos:
+  - 43.0
+  - 61.0
+- tag: V-403
+  name: Reflux drum (on structure)
+  type: horizontal_vessel
+  groups:
+  - drum
+  on_structure: true
+  L: 6.5
+  D: 2.0
+  cl_el: 6.5
+  nozzles:
+  - id: N1
+    size: DN200
+    service: Condensate in
+    face: top
+    at:
+    - -2.5
+    - 0
+  - id: N5
+    size: DN150
+    service: To reflux pumps
+    face: bottom
+    at:
+    - -1.0
+    - 0
+  pos:
+  - 46.5
+  - 49.0
+- tag: E-404
+  name: Overhead condenser (on structure)
+  type: horizontal_vessel
+  groups:
+  - hx
+  follow:
+    tag: V-403
+    offset:
+    - 0
+    - 0
+  on_structure: true
+  L: 7.5
+  D: 1.5
+  cl_el: 10.5
+  nozzles:
+  - id: N1
+    size: DN500
+    service: Vapour in
+    face: top
+    at:
+    - -3.0
+    - 0
+  - id: N2
+    size: DN200
+    service: Condensate out
+    face: bottom
+    at:
+    - 3.0
+    - 0
+  pos:
+  - 46.5
+  - 49.0
+- tag: P-402A
+  name: Reflux pump A
+  type: pump
+  clearance: 0.9
+  L: 2.2
+  W: 0.9
+  H: 1.2
+  nozzles:
+  - id: S
+    size: DN150
+    face: W
+    elev: 0.4
+  - id: D
+    size: DN100
+    face: top
+    at:
+    - -0.5
+    - 0
+  pos:
+  - 49.0
+  - 56.5
+- tag: P-402B
+  name: Reflux pump B
+  type: pump
+  clearance: 0.9
+  L: 2.2
+  W: 0.9
+  H: 1.2
+  follow:
+    tag: P-402A
+    offset:
+    - 0
+    - -2.6
+  nozzles:
+  - id: S
+    size: DN150
+    face: W
+    elev: 0.4
+  - id: D
+    size: DN100
+    face: top
+    at:
+    - -0.5
+    - 0
+  pos:
+  - 49.0
+  - 53.9
+- tag: P-403A
+  name: Bottoms pump A
+  type: pump
+  clearance: 0.9
+  L: 1.4
+  W: 0.6
+  H: 0.9
+  nozzles:
+  - id: S
+    size: DN50
+    face: W
+    elev: 0.3
+  - id: D
+    size: DN40
+    face: top
+    at:
+    - -0.3
+    - 0
+  pos:
+  - 52.5
+  - 57.0
+- tag: P-403B
+  name: Bottoms pump B
+  type: pump
+  clearance: 0.9
+  L: 1.4
+  W: 0.6
+  H: 0.9
+  follow:
+    tag: P-403A
+    offset:
+    - 0
+    - -2.2
+  nozzles:
+  - id: S
+    size: DN50
+    face: W
+    elev: 0.3
+  - id: D
+    size: DN40
+    face: top
+    at:
+    - -0.3
+    - 0
+  pos:
+  - 52.5
+  - 54.8
+- tag: K-401
+  name: Make-up gas compressor
+  type: compressor
+  clearance: 1.8
+  L: 9
+  W: 4.5
+  H: 4
+  nozzles:
+  - id: N1
+    size: DN250
+    service: Suction
+    face: top
+    at:
+    - -2.5
+    - 0
+  - id: N2
+    size: DN200
+    service: Discharge
+    face: top
+    at:
+    - 2.5
+    - 0
+  pos:
+  - 54.5
+  - 15.5
+- tag: K-402
+  name: Recycle gas compressor
+  type: compressor
+  clearance: 1.8
+  L: 8
+  W: 4
+  H: 4
+  nozzles:
+  - id: N1
+    size: DN250
+    service: Suction
+    face: top
+    at:
+    - -2.2
+    - 0
+  - id: N2
+    size: DN200
+    service: Discharge
+    face: top
+    at:
+    - 2.2
+    - 0
+  pos:
+  - 72.5
+  - 15.5
+connections:
+- line: 12"-P-40104-R1
+  from: H-401.N2
+  to: E-401.N1
+  service: gas
+- line: 12"-P-40105-B1-H
+  from: E-401.N2
+  to: V-401.N1
+  service: gas
+- line: 10"-P-40202-B1
+  from: V-401.N2
+  to: K-401.N1
+  service: gas
+- line: 6"-P-40204-C1
+  from: K-401.N2
+  to: V-401.N5
+  service: gas
+- line: 8"-P-40203-C1-H
+  from: K-401.N2
+  to: E-402.N1
+  service: gas
+- line: 10"-P-40302-C1-H
+  from: E-402.N2
+  to: R-401.N1
+  service: gas
+- line: 10"-P-40303-C1-H
+  from: R-401.N2
+  to: E-402.N3
+  service: gas
+- line: 10"-P-40304-C1-H
+  from: E-402.N4
+  to: E-403.N1
+  service: gas
+- line: 10"-P-40401-C1
+  from: E-403.N2
+  to: V-402.N1
+  service: gas
+- line: 10"-P-40404-C1
+  from: V-402.N2
+  to: K-402.N1
+  service: gas
+- line: 8"-P-40506-C1-H
+  from: K-402.N2
+  to: E-402.N1
+  service: gas
+- line: 3"-P-40502-C1
+  from: V-402.N2
+  to: H-401.FUEL
+  service: gas
+- line: 3"-P-40405-C1
+  from: V-402.N4
+  to: T-401.N5
+- line: 20"-P-40601-A1-H
+  from: T-401.N1
+  to: E-404.N1
+  service: gas
+- line: 8"-P-40702-A1-N
+  from: E-404.N2
+  to: V-403.N1
+- line: 6"-P-40705-A1-N
+  from: V-403.N5
+  to: P-402A.S
+- line: 6"-P-40707-A1-N
+  from: V-403.N5
+  to: P-402B.S
+- line: 4"-P-40610-A1-N
+  from: P-402A.D
+  to: T-401.N4
+- line: 4"-P-40610-A1-N
+  from: P-402B.D
+  to: T-401.N4
+- line: 12"-P-40606-A1-H
+  from: T-401.N11
+  to: E-405.N1
+- line: 16"-P-40607-A1-H
+  from: E-405.N2
+  to: T-401.N7
+- line: 2"-P-40609-A1-N
+  from: T-401.N10
+  to: P-403A.S
+- line: 2"-P-40612-A1-N
+  from: T-401.N10
+  to: P-403B.S

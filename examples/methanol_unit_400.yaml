@@ -1,7 +1,7 @@
 # Methanol synthesis unit 400 - optimised plot plan
 # Source: PFD-400-001 rev A and P&ID set 400-PR-PID-0001..0007 rev B.
 # Equipment sizes are preliminary estimates (data sheets HOLD).
-# Run:  pid2layout layout examples/methanol_unit_400.yaml -o out/ --optimize
+# Run:  pid2layout examples/methanol_unit_400.yaml -o out/ --optimize
 #
 # Layout philosophy
 #  - one east-west pipe rack through the middle of the plot (PR-01)
@@ -102,18 +102,20 @@ equipment:
   # roads: Bausbacher & Hunt Exhibit 2-3 (secondary plant road 4.8 m) and Moran (2016)
   # Table C.1 (primary access road 6 m); crane access to the compressors from the south,
   # tower drop / tube-bundle removal from the north
+  # edge: the road runs along that plot edge (full length unless L is given), so it
+  # follows the plot if a different size or site is given
   - tag: RD-01
     name: Access road
     type: road
-    pos: [43, 3]
-    L: 86
+    edge: S
     W: 6
 
   - tag: RD-02
     name: Maintenance road
     type: road
-    pos: [59, 59.6]
+    edge: N
     L: 54
+    align: E
     W: 4.8
 
   # ---------------------------------------------------------------- north: reformer outlet

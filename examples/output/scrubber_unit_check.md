@@ -1,5 +1,9 @@
 # Layout check - Air treatment unit - equipment layout
 
+## Plot
+
+- 30 x 20 m
+
 ## Auto-placement
 
 - auto-placed P-101A at E 11.000 N 7.500

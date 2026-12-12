@@ -139,3 +139,76 @@ def test_lines_option(tmp_path):
     assert "CONNECTION" not in (tmp_path / "off" / "scrubber_unit_layout.dxf").read_text().split("ENTITIES")[1]
     assert 'id="cConn" checked' in (tmp_path / "on" / "scrubber_unit_3d.html").read_text()
     assert 'id="cConn" checked' not in (tmp_path / "off" / "scrubber_unit_3d.html").read_text()
+
+
+# ---------------------------------------------------------------- plot size and site drawing
+from pid2layout.layout.core import PlotTooSmall, try_fit, with_plot  # noqa: E402
+from pid2layout.layout.site import load_site  # noqa: E402
+
+
+def _yaml():
+    import yaml
+    with open(EXAMPLE, encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def test_plot_too_small_reports_a_minimum_that_fits(tmp_path):
+    with pytest.raises(PlotTooSmall) as e:
+        run_layout(EXAMPLE, str(tmp_path), color="no", lines="no", plot="14x9", progress=lambda m: None)
+    W, H = e.value.minimum
+    assert W > 14 or H > 9
+    assert "smallest plot" in (tmp_path / "scrubber_unit_check.md").read_text()
+    ok, lay, why = try_fit(with_plot(_yaml(), size=(W, H)))
+    assert ok, why
+    lay, issues, _ = run_layout(EXAMPLE, str(tmp_path), color="no", lines="no", plot=f"{W}x{H}")
+    assert not [i for i in issues if i[0] == "ERROR"] and lay.size == [W, H]
+
+
+def test_corner_points_site(tmp_path):
+    lay, issues, _ = run_layout(EXAMPLE, str(tmp_path), color="no", lines="no",
+                                plot="0,0 34,0 34,18 26,24 0,24")
+    assert lay.boundary and not [i for i in issues if i[0] == "ERROR"]
+    from pid2layout.layout.core import poly_inside
+    assert all(poly_inside(it.footprint(), lay.boundary) for it in lay.items)
+
+
+def _write_site_dxf(path):
+    X0, Y0 = 72500000.0, 168300000.0
+    def lw(layer, pts):
+        out = ["0", "LWPOLYLINE", "8", layer, "90", str(len(pts)), "70", "1"]
+        for x, y in pts:
+            out += ["10", f"{X0 + x * 1000:.1f}", "20", f"{Y0 + y * 1000:.1f}"]
+        return out
+    ents = lw("FRAME", [(-20, -20), (80, -20), (80, 60), (-20, 60)])
+    ents += lw("PERCEEL", [(0, 0), (36, 0), (36, 20), (28, 26), (0, 26)])
+    ents += lw("EXIST-BUILDING", [(1, 20), (7, 20), (7, 25), (1, 25)])
+    for a, b in [((30, 2), (35, 2)), ((35, 2), (35, 8)), ((35, 8), (30, 8)), ((30, 8), (30, 2))]:
+        ents += ["0", "LINE", "8", "KEEP-OUT", "10", str(X0 + a[0] * 1000), "20", str(Y0 + a[1] * 1000),
+                 "11", str(X0 + b[0] * 1000), "21", str(Y0 + b[1] * 1000)]
+    hdr = ["0", "SECTION", "2", "HEADER", "9", "$INSUNITS", "70", "4", "0", "ENDSEC",
+           "0", "SECTION", "2", "ENTITIES"]
+    path.write_text("\n".join(hdr + ents + ["0", "ENDSEC", "0", "EOF"]) + "\n")
+
+
+def test_site_dxf_boundary_and_keep_out(tmp_path):
+    dxf = tmp_path / "site.dxf"
+    _write_site_dxf(dxf)
+    b, ko, info = load_site(str(dxf))
+    assert b[0] == [0.0, 0.0] and max(p[0] for p in b) == 36.0     # PERCEEL, not the frame, in m
+    assert len(ko) == 2 and info["offset"] == [72500000.0, 168300000.0]
+    lay, issues, _ = run_layout(EXAMPLE, str(tmp_path / "out"), color="no", lines="no", site=str(dxf))
+    assert not [i for i in issues if i[0] == "ERROR"]
+    from pid2layout.layout.core import polys_intersect
+    for it in lay.items:
+        for k in lay.keep_out:
+            assert not polys_intersect(it.footprint(grow=it.clearance), k["poly"]), (it.tag, k["name"])
+    assert (tmp_path / "out" / "scrubber_unit_layout_on_site.dxf").exists()
+
+
+def test_edge_road_follows_the_plot():
+    d = _yaml()
+    d["equipment"].append({"tag": "RD-9", "type": "road", "edge": "S", "W": 4})
+    from pid2layout.layout.core import Layout
+    lay = Layout(with_plot(d, size=(40, 30)))
+    rd = lay.by_tag["RD-9"]
+    assert rd.L == 40 and rd.pos == [20.0, 2.0]

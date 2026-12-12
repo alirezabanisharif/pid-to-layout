@@ -47,9 +47,36 @@ pid2layout examples/methanol_unit_400.yaml -o out/ --optimize      # optimised p
 
 Spacing in the methanol example follows GAP.2.5.2 Table 2 (intra-unit spacing), with CCPS and handbook rules for exceptions, access and roads; every value and its source is in [docs/layout-rules-standards.md](docs/layout-rules-standards.md). They are preliminary-layout values: use your company or project spacing standard for final layout.
 
-### Two questions before drawing: colour and connection lines
+### The plot: a size, an outline or the site drawing
 
-When run in a terminal, the tool asks two questions:
+The tool first asks for the plot (when run in a terminal; otherwise it uses the plot in the YAML):
+
+| answer | meaning |
+|---|---|
+| *(Enter)* | the plot in the input file |
+| `86x62` | a rectangle, E x N in metres |
+| `0,0 100,0 100,55 80,78 0,78` | an irregular plot: corner points in metres |
+| `site.dxf` | the **site drawing**: the plot outline and what is already there are read from the DXF |
+
+The same from the command line: `--plot 86x62`, `--plot "0,0 100,0 ..."` or `--site site.dxf [--site-layer PERCEEL] [--site-units mm]`.
+
+**Site drawing (DXF).** Draw the site boundary as a closed polyline (or lines that close). The boundary is the closed outline on `--site-layer`, else on a layer named like SITE, PLOT, BOUNDARY, PERCEEL, GRENS or KADAST, else the largest closed outline. Closed outlines inside it on layers named like EXIST, BUILD, KEEP, ROAD, WEG, GEBOUW or OBST are **keep-out areas**: no equipment, access zone or tube-bundle pull area goes on them. Units come from the DXF header. Besides the usual outputs you get `*_layout_on_site.dxf`: the plan in the site drawing's own coordinates and units, ready to insert at 0,0 on that drawing.
+
+**Too small?** If the equipment does not fit, the tool says so and searches for the smallest rectangle in which everything fits with all rules met (same proportions, then each side trimmed), for example *"The smallest plot in which everything fits with all rules met is 83 x 53 m; the plot must be at least that."* In a terminal it offers to make the layout on that plot; otherwise it writes the answer to `*_check.md` and draws nothing. `--min-plot` reports the smallest plot even when the layout fits.
+
+On a different plot, the YAML layout is scaled to it: fixed positions, zones, grid and rack length follow the plot, roads with `edge:` run along the new edge, and an item whose fixed position then does not fit is placed automatically (all listed in the report).
+
+```bash
+pid2layout examples/methanol_unit_400.yaml -o out/ --site examples/site/methanol_site.dxf --optimize
+```
+
+![Methanol unit 400 on an irregular site with an existing building and a road](examples/output/on_site/methanol_unit_400_layout.png)
+
+*The same unit on the sample site drawing [examples/site/methanol_site.dxf](examples/site/methanol_site.dxf): boundary from layer PERCEEL (Belgian Lambert coordinates, mm), existing building and road as keep-out areas.*
+
+### Colour and connection lines: colour and connection lines
+
+Then it asks two more questions:
 
 1. **Colour?** Draw in the PFD colours (equipment fills by family, lines by service) or black-and-white. Default: black-and-white.
 2. **Connection lines?** Show the straight nozzle-to-nozzle process connections on the plot plan, in the DXF and in the 3D view. Default: yes. Without them the plot plan shows equipment only; the line list stays in the report and in `*_routing_input.json`, and in the 3D view the lines can still be switched on.
@@ -76,7 +103,8 @@ PDF/PNG output uses `rsvg-convert` (librsvg) if it is installed; the SVG, DXF an
 | `*_routing_input.json` | equipment footprints, nozzle coordinates + directions, rack tiers, line list → **input for pipe routing** |
 | `*_nozzles.csv` | nozzle schedule in plant coordinates |
 | `*_placed.yaml` | your input with auto-placed positions filled in |
-| `*_check.md` | rule check: spacing, clashes, access-zone violations, blocked nozzles, estimated line lengths |
+| `*_check.md` | plot or site used, rule check (spacing, clashes, access zones, keep-out areas), estimated line lengths; or why the plot is too small and the minimum |
+| `*_layout_on_site.dxf` | (with `--site`) the plan in the site drawing's own coordinates |
 
 ### Minimal input
 

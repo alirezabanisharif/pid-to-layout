@@ -1,5 +1,9 @@
 # Layout check - Methanol synthesis unit 400 - plot plan
 
+## Plot
+
+- 86 x 62 m
+
 ## Auto-placement
 
 - auto-placed E-401 at E 24.000 N 30.000

@@ -6,6 +6,7 @@ Vertical cylinders: nozzle orientation angle measured clockwise from plant
 North (vessel orientation-drawing convention). Rectangular items: `rot` in
 degrees counter-clockwise, 0 = length along East-West.
 """
+import copy
 import math
 import random
 import re
@@ -125,6 +126,93 @@ def point_in_poly(pt, poly):
     return inside
 
 
+def poly_area(poly):
+    a = 0.0
+    for i in range(len(poly)):
+        x1, y1 = poly[i - 1]
+        x2, y2 = poly[i]
+        a += x1 * y2 - x2 * y1
+    return abs(a) / 2
+
+
+def _orient(a, b, c):
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def seg_cross(p1, p2, q1, q2, eps=1e-9):
+    """Proper crossing of two segments (touching at an end or along an edge is not a crossing)."""
+    d1, d2 = _orient(q1, q2, p1), _orient(q1, q2, p2)
+    d3, d4 = _orient(p1, p2, q1), _orient(p1, p2, q2)
+    return ((d1 > eps and d2 < -eps) or (d1 < -eps and d2 > eps)) and \
+           ((d3 > eps and d4 < -eps) or (d3 < -eps and d4 > eps))
+
+
+def _on_edge(pt, poly, tol=1e-6):
+    return any(_seg_dist(pt, poly[i - 1], poly[i]) <= tol for i in range(len(poly)))
+
+
+def _edges_cross(a, b):
+    for i in range(len(a)):
+        for j in range(len(b)):
+            if seg_cross(a[i - 1], a[i], b[j - 1], b[j]):
+                return True
+    return False
+
+
+def poly_inside(inner, outer):
+    """True if polygon `inner` lies inside polygon `outer`; `outer` may be concave (site boundary)."""
+    if not all(point_in_poly(p, outer) or _on_edge(p, outer) for p in inner):
+        return False
+    return not _edges_cross(inner, outer)
+
+
+def polys_intersect(a, b):
+    """Overlap test that also works for concave polygons (site keep-out areas)."""
+    ax0, ay0, ax1, ay1 = _bbox(a)
+    bx0, by0, bx1, by1 = _bbox(b)
+    if ax1 <= bx0 or bx1 <= ax0 or ay1 <= by0 or by1 <= ay0:
+        return False
+    if _edges_cross(a, b):
+        return True
+    ca = (sum(p[0] for p in a) / len(a), sum(p[1] for p in a) / len(a))
+    cb = (sum(p[0] for p in b) / len(b), sum(p[1] for p in b) / len(b))
+    return any(point_in_poly(p, b) and not _on_edge(p, b) for p in a + [ca]) or \
+        any(point_in_poly(p, a) and not _on_edge(p, a) for p in b + [cb])
+
+
+# ---------------------------------------------------------------- plot changes
+def with_plot(data, size=None, boundary=None, keep_out=None, site=None, origin=None):
+    """Copy of the layout input with another plot: a rectangle (`size` E x N, m) or a site
+    outline (`boundary`, list of [E, N]) with optional keep-out areas. The YAML layout's
+    intent is mapped onto the new plot: fixed positions, zones, grid and rack length scale
+    with the plot; anything that then does not fit is placed automatically (see the log)."""
+    d = copy.deepcopy(data)
+    p = dict(d.get("plot", {}))
+    p.setdefault("from", [list(p.get("origin", [0, 0])), list(p.get("size", [30, 20]))])
+    if size is not None:
+        p["size"] = [float(size[0]), float(size[1])]
+        p["origin"] = list(origin or p["from"][0])
+        p.pop("boundary", None)
+    if boundary is not None:
+        p["boundary"] = [[float(x), float(y)] for x, y in boundary]
+    if keep_out is not None:
+        p["keep_out"] = keep_out
+    if site is not None:
+        p["site"] = site
+    p["override"] = True
+    d["plot"] = p
+    return d
+
+
+class PlotTooSmall(Exception):
+    """The equipment does not fit on the plot; `minimum` is a rectangle (E, N) in m that works."""
+
+    def __init__(self, message, minimum=None, details=None):
+        super().__init__(message)
+        self.minimum = minimum
+        self.details = details or []
+
+
 # ---------------------------------------------------------------- model
 class Equipment:
     def __init__(self, d, defaults):
@@ -159,7 +247,8 @@ class Equipment:
             if "cl_el" in d:
                 self.base_el = float(d["cl_el"]) - self.D / 2
         else:
-            self.L, self.W = float(d["L"]), float(d["W"])
+            self.L = float(d.get("L", 0.0)) if self.type == "road" else float(d["L"])
+            self.W = float(d["W"])
             self.H = float(d.get("H", 1.0))
         self.tiers = [float(t) for t in d.get("tiers", [])]   # rack levels (TOS)
         self.on_structure = bool(d.get("on_structure", False))
@@ -264,14 +353,32 @@ class Layout:
         self.data = data
         self.project = data.get("project", {})
         plot = data.get("plot", {})
-        self.origin = plot.get("origin", [0, 0])
-        self.size = plot.get("size", [30, 20])
+        self.log = []
+        # site outline (irregular plot) or rectangle
+        self.boundary = [tuple(map(float, q)) for q in plot["boundary"]] if plot.get("boundary") else None
+        if self.boundary:
+            x0, y0, x1, y1 = _bbox(self.boundary)
+            self.origin, self.size = [x0, y0], [round(x1 - x0, 3), round(y1 - y0, 3)]
+        else:
+            self.origin = [float(v) for v in plot.get("origin", [0, 0])]
+            self.size = [float(v) for v in plot.get("size", [30, 20])]
+        self.keep_out = [{"name": k.get("name", f"KO-{n + 1}"),
+                          "poly": [tuple(map(float, q)) for q in k["poly"]]}
+                         for n, k in enumerate(plot.get("keep_out", []))]
+        self.site = plot.get("site")
+        self.override = bool(plot.get("override"))
         g = plot.get("grid", {})
         self.grid_x = g.get("x", [self.origin[0], self.origin[0] + self.size[0]])
         self.grid_y = g.get("y", [self.origin[1], self.origin[1] + self.size[1]])
         self.step = float(plot.get("placement_step", 0.5))
         defaults = data.get("defaults", {})
-        self.items = [Equipment(d, defaults) for d in data["equipment"]]
+        eq = data["equipment"]
+        if self.override:
+            eq = self._map_intent(plot, eq)
+        self.items = [Equipment(d, defaults) for d in eq]
+        self._place_edge_items()
+        if self.override:
+            self._release_misfits()
         self.by_tag = {i.tag: i for i in self.items}
         self.connections = data.get("connections", [])
         self.spacing = data.get("spacing", [])
@@ -280,7 +387,6 @@ class Layout:
             c["_w"] = self.line_weight(c)
         self._nzc = {}
         self.opt_result = None
-        self.log = []
 
     @classmethod
     def load(cls, path):
@@ -288,9 +394,99 @@ class Layout:
             return cls(yaml.safe_load(f))
 
     def plot_poly(self):
+        if self.boundary:
+            return list(self.boundary)
         e0, n0 = self.origin
         w, h = self.size
         return [(e0, n0), (e0 + w, n0), (e0 + w, n0 + h), (e0, n0 + h)]
+
+    # ------------------------------------------------------------ another plot
+    def _map_intent(self, plot, eq):
+        """Scale the YAML layout (drawn for plot['from']) onto the new plot."""
+        (fe, fn), (fw, fh) = plot["from"]
+        e0, n0 = self.origin
+        sx, sy = self.size[0] / fw, self.size[1] / fh
+        if abs(sx - 1) < 1e-9 and abs(sy - 1) < 1e-9 and [fe, fn] == list(self.origin):
+            return eq
+        M = lambda x, y: [e0 + (x - fe) * sx, n0 + (y - fn) * sy]
+        out = []
+        for d in eq:
+            d = dict(d)
+            if d.get("pos") is not None and not d.get("edge"):
+                d["pos"] = [round(v * 2) / 2 for v in M(*d["pos"])]     # 0.5 m
+            if d.get("zone"):
+                a, b = M(*d["zone"][:2]), M(*d["zone"][2:])
+                d["zone"] = a + b
+            if d.get("type") in ("rack", "road") and "L" in d and not d.get("edge"):
+                horiz = abs(math.cos(math.radians(float(d.get("rot", 0))))) > 0.5
+                # whole 0.5 m, short enough that the rounded centre keeps it inside
+                d["L"] = math.floor(float(d["L"]) * (sx if horiz else sy) * 2) / 2 - 0.5
+            out.append(d)
+        g = plot.get("grid", {})
+        self.grid_x = sorted({round(M(x, fn)[0] * 2) / 2 for x in g.get("x", [fe, fe + fw])})
+        self.grid_y = sorted({round(M(fe, y)[1] * 2) / 2 for y in g.get("y", [fn, fn + fh])})
+        if abs(sx - 1) > 1e-6 or abs(sy - 1) > 1e-6:
+            self.log.append(f"plot changed from {fw:g} x {fh:g} m to {self.size[0]:g} x {self.size[1]:g} m: "
+                            f"fixed positions, zones, grid and rack length scaled (E x{sx:.2f}, N x{sy:.2f})")
+        return out
+
+    def _place_edge_items(self):
+        """Roads (or any rectangle) with 'edge: S|N|E|W' run along that plot edge;
+        'L' (default: the full edge) and 'align: W|E|S|N|center' set their extent."""
+        e0, n0 = self.origin
+        w, h = self.size
+        keep = []
+        for it in self.items:
+            edge = str(it.raw.get("edge", "")).upper()
+            if not edge:
+                keep.append(it)
+                continue
+            if self.boundary:
+                self.log.append(f"{it.tag} (edge: {edge}) left out: the site is an outline; "
+                                "draw roads on the site DXF (layer ROAD) to include them")
+                continue
+            al = str(it.raw.get("align", "center")).upper()
+            if edge in ("S", "N"):
+                L = min(float(it.raw.get("L") or w), w)
+                x = e0 + L / 2 if al == "W" else e0 + w - L / 2 if al == "E" else e0 + w / 2
+                y = n0 + it.W / 2 if edge == "S" else n0 + h - it.W / 2
+                it.rot = 0.0
+            else:
+                L = min(float(it.raw.get("L") or h), h)
+                y = n0 + L / 2 if al == "S" else n0 + h - L / 2 if al == "N" else n0 + h / 2
+                x = e0 + it.W / 2 if edge == "W" else e0 + w - it.W / 2
+                it.rot = 90.0
+            it.L, it.pos, it.fixed = L, [round(x, 3), round(y, 3)], True
+            keep.append(it)
+        self.items = keep
+
+    def _release_misfits(self):
+        keep = []
+        for it in self.items:
+            if it.pos is None or it.follow or it.raw.get("edge"):
+                keep.append(it)
+                continue
+            fp = it.footprint()
+            if self._in_plot(fp) and not self._hits_keep_out(it):
+                keep.append(it)
+                continue
+            if it.type == "road":
+                self.log.append(f"{it.tag} left out: it does not fit on the new plot")
+                continue
+            self.log.append(f"{it.tag}: its fixed position does not fit on the new plot, placed automatically")
+            it.pos, it.fixed = None, False
+            keep.append(it)
+        self.items = keep
+
+    def _hits_keep_out(self, item, pos=None):
+        if not self.keep_out or item.type == "road":
+            return None
+        zones = [item.footprint(pos, grow=item.clearance if item.type not in OPEN_TYPES else 0.0)]
+        zones += item.keep_clear(pos)
+        for k in self.keep_out:
+            if any(polys_intersect(z, k["poly"]) for z in zones):
+                return k["name"]
+        return None
 
     # ------------------------------------------------------------ rules
     @staticmethod
@@ -334,6 +530,8 @@ class Layout:
                     any(polys_overlap(z, fa) for z in b.keep_clear()))
 
     def _in_plot(self, fp):
+        if self.boundary:
+            return poly_inside(fp, self.boundary)
         e0, n0 = self.origin
         w, h = self.size
         return all(e0 - 1e-6 <= x <= e0 + w + 1e-6 and n0 - 1e-6 <= y <= n0 + h + 1e-6 for x, y in fp)
@@ -375,6 +573,8 @@ class Layout:
             fp = item.footprint()
             if not self._in_plot(fp) or not all(self._in_plot(z) for z in item.keep_clear()):
                 return False
+            if self._hits_keep_out(item):
+                return False
             for o in placed:
                 if o is item or o.pos is None:
                     continue
@@ -387,8 +587,13 @@ class Layout:
     def check(self):
         issues = []
         for it in self.items:
+            if it.pos is None:
+                continue
             if not self._in_plot(it.footprint()):
                 issues.append(("ERROR", it.tag, "footprint outside plot limits"))
+            ko = self._hits_keep_out(it)
+            if ko:
+                issues.append(("ERROR", it.tag, f"footprint or access zone on keep-out area {ko}"))
         for i, a in enumerate(self.items):
             for b in self.items[i + 1:]:
                 fa, fb = a.footprint(), b.footprint()
@@ -626,7 +831,11 @@ class Layout:
         return {
             "project": self.project,
             "units": "m; E=x east, N=y north, EL=z up",
-            "plot": {"origin": self.origin, "size": self.size},
+            "plot": {"origin": self.origin, "size": self.size,
+                     **({"boundary": [list(q) for q in self.boundary]} if self.boundary else {}),
+                     **({"keep_out": [{"name": k["name"], "poly": [list(q) for q in k["poly"]]}
+                                      for k in self.keep_out]} if self.keep_out else {}),
+                     **({"site": self.site} if self.site else {})},
             "equipment": [{
                 "tag": i.tag, "name": i.name, "type": i.type, "pos": i.pos, "rot": i.rot,
                 "base_el": i.base_el, "top_el": round(i.top_el, 3),
@@ -640,3 +849,78 @@ class Layout:
             "nozzles": [nz for i in self.items for nz in i.nozzle_list()],
             "connections": self.connection_table(),
         }
+
+
+# ---------------------------------------------------------------- does it fit?
+FIT_WORDS = ("plot limits", "keep-out")
+
+
+def try_fit(data, strict=None):
+    """Auto-place on the plot in `data`. Returns (ok, layout, reasons).
+    strict: every rule error means 'does not fit' (default when the plot was changed from the
+    YAML, because then the scaled fixed positions are this tool's doing); otherwise only
+    errors about the plot limits and keep-out areas count."""
+    lay = Layout(copy.deepcopy(data))
+    if strict is None:
+        strict = lay.override
+    try:
+        lay.auto_place()
+    except RuntimeError as e:
+        return False, lay, [str(e).replace("auto_place: ", "")]
+    bad = [f"{t}: {m}" for s, t, m in lay.check()
+           if s == "ERROR" and (strict or any(w in m for w in FIT_WORDS))]
+    return not bad, lay, bad
+
+
+def minimum_plot(data, start=None, progress=None):
+    """Smallest rectangle in which the tool can place every item with all rules met.
+
+    Searches plots with the proportions of `start` (default: the plot in the YAML), then trims
+    each side. The answer is for this tool's placement (whole metres), not a proof that nothing
+    smaller exists. Returns (E, N) or None when even 4 x the start size does not work."""
+    base = copy.deepcopy(data)
+    p = base.setdefault("plot", {})
+    p.pop("boundary", None)
+    p.pop("keep_out", None)
+    w0, h0 = start or Layout(base).size
+    cache = {}
+
+    def ok(W, H):
+        W, H = math.ceil(W), math.ceil(H)
+        if (W, H) not in cache:
+            res = try_fit(with_plot(base, size=(W, H)))[0]
+            cache[(W, H)] = res
+            if progress:
+                progress(f"  trying {W} x {H} m ... {'fits' if res else 'does not fit'}")
+        return cache[(W, H)]
+
+    lo, hi = None, 1.0
+    if ok(w0, h0):
+        lo = 0.35
+    else:
+        lo = 1.0
+        while not ok(w0 * hi * 1.3, h0 * hi * 1.3):
+            hi *= 1.3
+            if hi > 4:
+                return None
+        lo, hi = hi, hi * 1.3
+    for _ in range(5):
+        mid = (lo + hi) / 2
+        if ok(w0 * mid, h0 * mid):
+            hi = mid
+        else:
+            lo = mid
+    W, H = math.ceil(w0 * hi), math.ceil(h0 * hi)
+    for axis in (0, 1):
+        a, b = 0.7 * (W, H)[axis], float((W, H)[axis])
+        for _ in range(4):
+            m = (a + b) / 2
+            if ok(m, H) if axis == 0 else ok(W, m):
+                b = m
+            else:
+                a = m
+        if axis == 0:
+            W = math.ceil(b)
+        else:
+            H = math.ceil(b)
+    return W, H

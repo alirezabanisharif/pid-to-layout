@@ -8,11 +8,11 @@ project:
   status: PRELIMINARY
 plot:
   origin:
-  - 0
-  - 0
+  - 0.0
+  - 0.0
   size:
-  - 30
-  - 20
+  - 30.0
+  - 20.0
   grid:
     x:
     - 0
@@ -168,11 +168,6 @@ equipment:
   L: 1.6
   W: 0.6
   H: 0.9
-  zone:
-  - 2
-  - 2
-  - 28
-  - 7.5
   nozzles:
   - id: S
     size: DN150
@@ -195,11 +190,6 @@ equipment:
   L: 1.6
   W: 0.6
   H: 0.9
-  zone:
-  - 2
-  - 2
-  - 28
-  - 7.5
   near: P-101A
   nozzles:
   - id: S
@@ -223,11 +213,6 @@ equipment:
   D: 1.6
   H: 2.2
   base_el: 0.2
-  zone:
-  - 2
-  - 2
-  - 28
-  - 7.5
   nozzles:
   - id: N1
     size: DN50
@@ -251,11 +236,6 @@ equipment:
   W: 0.5
   H: 0.7
   clearance: 0.8
-  zone:
-  - 2
-  - 2
-  - 28
-  - 7.5
   nozzles:
   - id: S
     size: DN25

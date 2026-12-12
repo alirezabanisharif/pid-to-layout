@@ -10,11 +10,11 @@ drawing:
   color: true
 plot:
   origin:
-  - 0
-  - 0
+  - 0.0
+  - 0.0
   size:
-  - 86
-  - 62
+  - 86.0
+  - 62.0
   grid:
     x:
     - 0
@@ -125,7 +125,7 @@ equipment:
   pos:
   - 59
   - 27
-  L: 54
+  L: 54.0
   W: 6
   bay: 6
   tiers:
@@ -160,18 +160,14 @@ equipment:
 - tag: RD-01
   name: Access road
   type: road
-  pos:
-  - 43
-  - 3
-  L: 86
+  edge: S
   W: 6
 - tag: RD-02
   name: Maintenance road
   type: road
-  pos:
-  - 59
-  - 59.6
+  edge: N
   L: 54
+  align: E
   W: 4.8
 - tag: E-401
   name: Syngas cooler (WHB)
@@ -182,11 +178,6 @@ equipment:
   L: 10
   D: 2.6
   cl_el: 3.0
-  zone:
-  - 17
-  - 30
-  - 30
-  - 54
   nozzles:
   - id: N1
     size: DN300
@@ -208,11 +199,6 @@ equipment:
   D: 1.8
   H: 5.0
   base_el: 1.0
-  zone:
-  - 32
-  - 33
-  - 84
-  - 54
   nozzles:
   - id: N1
     size: DN300
@@ -247,11 +233,6 @@ equipment:
   L: 9
   D: 1.5
   cl_el: 2.5
-  zone:
-  - 32
-  - 33
-  - 84
-  - 54
   nozzles:
   - id: N1
     size: DN250
@@ -287,11 +268,6 @@ equipment:
   D: 4.2
   H: 11
   base_el: 2.0
-  zone:
-  - 32
-  - 33
-  - 84
-  - 54
   nozzles:
   - id: N1
     size: DN250
@@ -314,11 +290,6 @@ equipment:
   L: 9
   D: 1.5
   cl_el: 2.5
-  zone:
-  - 32
-  - 33
-  - 84
-  - 54
   nozzles:
   - id: N1
     size: DN250
@@ -346,11 +317,6 @@ equipment:
   L: 6.5
   D: 2.0
   cl_el: 2.2
-  zone:
-  - 32
-  - 33
-  - 84
-  - 54
   nozzles:
   - id: N1
     size: DN250
@@ -385,11 +351,6 @@ equipment:
   D: 2.4
   H: 22
   base_el: 3.0
-  zone:
-  - 32
-  - 33
-  - 84
-  - 54
   nozzles:
   - id: N1
     size: DN500
@@ -441,11 +402,6 @@ equipment:
   L: 6
   D: 1.2
   cl_el: 2.0
-  zone:
-  - 32
-  - 33
-  - 84
-  - 54
   near: T-401
   nozzles:
   - id: N1
@@ -474,11 +430,6 @@ equipment:
   L: 6.5
   D: 2.0
   cl_el: 6.5
-  zone:
-  - 32
-  - 33
-  - 84
-  - 54
   nozzles:
   - id: N1
     size: DN200
@@ -511,11 +462,6 @@ equipment:
   L: 7.5
   D: 1.5
   cl_el: 10.5
-  zone:
-  - 32
-  - 33
-  - 84
-  - 54
   nozzles:
   - id: N1
     size: DN500
@@ -541,11 +487,6 @@ equipment:
   L: 2.2
   W: 0.9
   H: 1.2
-  zone:
-  - 32
-  - 8
-  - 84
-  - 54
   nozzles:
   - id: S
     size: DN150
@@ -567,11 +508,6 @@ equipment:
   L: 2.2
   W: 0.9
   H: 1.2
-  zone:
-  - 32
-  - 8
-  - 84
-  - 54
   follow:
     tag: P-402A
     offset:
@@ -598,11 +534,6 @@ equipment:
   L: 1.4
   W: 0.6
   H: 0.9
-  zone:
-  - 32
-  - 8
-  - 84
-  - 54
   nozzles:
   - id: S
     size: DN50
@@ -624,11 +555,6 @@ equipment:
   L: 1.4
   W: 0.6
   H: 0.9
-  zone:
-  - 32
-  - 8
-  - 84
-  - 54
   follow:
     tag: P-403A
     offset:
@@ -655,11 +581,6 @@ equipment:
   L: 9
   W: 4.5
   H: 4
-  zone:
-  - 46.5
-  - 8.3
-  - 84
-  - 12.5
   nozzles:
   - id: N1
     size: DN250
@@ -685,11 +606,6 @@ equipment:
   L: 8
   W: 4
   H: 4
-  zone:
-  - 46.5
-  - 8.3
-  - 84
-  - 12.5
   nozzles:
   - id: N1
     size: DN250

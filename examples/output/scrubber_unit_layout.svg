@@ -8,6 +8,7 @@
   .grid { fill: none; stroke: #777; stroke-width: 0.15; stroke-dasharray: 4 1 0.6 1; }
   .bubble { fill: #fff; stroke: #000; stroke-width: 0.25; }
   .plot { fill: none; stroke: #000; stroke-width: 0.5; stroke-dasharray: 6 1.2 1 1.2; }
+  .keepout { fill: #9a9a9a; fill-opacity: 0.28; stroke: #555; stroke-width: 0.3; stroke-dasharray: 2 0.8; }
   .access { fill: #2a7ab0; fill-opacity: 0.07; stroke: #2a7ab0; stroke-width: 0.18; stroke-dasharray: 1.2 0.8; }
   .rack { fill: #888; fill-opacity: 0.06; stroke: #444; stroke-width: 0.25; stroke-dasharray: 3 1; }
   .col { fill: #444; stroke: none; }

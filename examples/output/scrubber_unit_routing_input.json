@@ -11,12 +11,12 @@
   "units": "m; E=x east, N=y north, EL=z up",
   "plot": {
     "origin": [
-      0,
-      0
+      0.0,
+      0.0
     ],
     "size": [
-      30,
-      20
+      30.0,
+      20.0
     ]
   },
   "equipment": [

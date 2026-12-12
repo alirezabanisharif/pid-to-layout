@@ -8,6 +8,7 @@ pid2layout.layout.render - drawing outputs for pid2layout.layout.core.Layout:
 import datetime
 import html
 import json
+import re
 import math
 
 from .core import CYL_TYPES, rot2
@@ -151,12 +152,20 @@ class Sheet:
             self.text(left + 4.3, ym, f"{(b - a) * 1000:.0f}", 1.8, "middle", rot=-90)
         pp = [(self.X(x), self.Y(y)) for x, y in lay.plot_poly()]
         self.poly(pp, "plot")
-        self.text(self.X(e0) + 1, self.Y(n0 + h) - 1.2, "PLOT LIMIT", 1.8, cls="note")
+        top_left = min(lay.plot_poly(), key=lambda q: (-q[1], q[0]))
+        self.text(self.X(top_left[0]) + 1, self.Y(top_left[1]) - 1.2,
+                  "SITE BOUNDARY" if lay.boundary else "PLOT LIMIT", 1.8, cls="note")
 
     # plan ------------------------------------------------------------------------
     def plan(self):
         lay = self.lay
         self.text(self.px0, 20, f"PLOT PLAN  (SCALE 1:{self.scale})", 3.2, weight="bold")
+        # existing buildings / keep-out areas from the site drawing
+        for k in lay.keep_out:
+            self.poly([(self.X(x), self.Y(y)) for x, y in k["poly"]], "keepout")
+            cx = sum(q[0] for q in k["poly"]) / len(k["poly"])
+            cy = sum(q[1] for q in k["poly"]) / len(k["poly"])
+            self.text(self.X(cx), self.Y(cy) + 0.6, k["name"], 1.6, "middle", cls="note")
         # access zones first
         for it in lay.items:
             if it.clearance > 0:
@@ -452,6 +461,10 @@ class Sheet:
         y += 5
         self.line(x0, y, x0 + 8, y, "grid")
         self.text(x0 + 11, y + 0.7, "Grid line", 1.8)
+        if self.lay.keep_out:
+            y += 5
+            self.rect(x0, y - 2, 8, 4, "keepout")
+            self.text(x0 + 11, y + 0.7, "Existing / keep-out area (site drawing)", 1.8)
 
         # notes
         y += 9
@@ -473,9 +486,13 @@ class Sheet:
             r = lay.opt_result
             notes.append(f"8. Optimised: piping cost -{r['saving_pct']:.0f} %, "
                          f"{r['length_m']:.0f} m total.")
-        for t in notes:
+        if lay.site:
+            num = lambda v: f"{v:.3f}".rstrip("0").rstrip(".")
+            notes.append(f"Site from {lay.site['file']}; plant E 0 N 0 = drawing "
+                         f"X {num(lay.site['offset'][0])} Y {num(lay.site['offset'][1])}.")
+        for n, t in enumerate(notes, 1):
             y += 3.4
-            self.text(x0, y, t, 1.7)
+            self.text(x0, y, f"{n}. " + re.sub(r"^\d+\. ", "", t), 1.7)
 
         # north arrow + scale bar
         nx, ny = x0 + 12, 222
@@ -522,6 +539,7 @@ class Sheet:
   .grid {{ fill: none; stroke: #777; stroke-width: 0.15; stroke-dasharray: 4 1 0.6 1; }}
   .bubble {{ fill: #fff; stroke: #000; stroke-width: 0.25; }}
   .plot {{ fill: none; stroke: #000; stroke-width: 0.5; stroke-dasharray: 6 1.2 1 1.2; }}
+  .keepout {{ fill: #9a9a9a; fill-opacity: 0.28; stroke: #555; stroke-width: 0.3; stroke-dasharray: 2 0.8; }}
   .access {{ fill: #2a7ab0; fill-opacity: 0.07; stroke: #2a7ab0; stroke-width: 0.18; stroke-dasharray: 1.2 0.8; }}
   .rack {{ fill: #888; fill-opacity: 0.06; stroke: #444; stroke-width: 0.25; stroke-dasharray: 3 1; }}
   .col {{ fill: #444; stroke: none; }}
@@ -566,18 +584,19 @@ class Sheet:
 # ---------------------------------------------------------------- DXF (R12)
 class Dxf:
     COLORS = {"EQUIPMENT": 7, "ACCESS": 5, "NOZZLE": 30, "CONNECTION": 4, "GRID": 8,
-              "PLOT": 1, "RACK": 9, "TEXT": 7, "CENTERLINE": 1}
+              "PLOT": 1, "RACK": 9, "TEXT": 7, "CENTERLINE": 1, "KEEPOUT": 8}
 
-    def __init__(self):
+    def __init__(self, insunits=4):
         self.ents = []
+        self.insunits = insunits
 
     def _c(self, layer):
         return self.COLORS.get(layer, 7)
 
     def line(self, p1, p2, layer):
         self.ents += ["0", "LINE", "8", layer, "62", str(self._c(layer)),
-                      "10", f"{p1[0]:.1f}", "20", f"{p1[1]:.1f}", "30", "0.0",
-                      "11", f"{p2[0]:.1f}", "21", f"{p2[1]:.1f}", "31", "0.0"]
+                      "10", f"{p1[0]:.3f}", "20", f"{p1[1]:.3f}", "30", "0.0",
+                      "11", f"{p2[0]:.3f}", "21", f"{p2[1]:.3f}", "31", "0.0"]
 
     def pline(self, pts, layer, close=True):
         seq = pts + ([pts[0]] if close else [])
@@ -586,23 +605,69 @@ class Dxf:
 
     def circle(self, c, r, layer):
         self.ents += ["0", "CIRCLE", "8", layer, "62", str(self._c(layer)),
-                      "10", f"{c[0]:.1f}", "20", f"{c[1]:.1f}", "30", "0.0", "40", f"{r:.1f}"]
+                      "10", f"{c[0]:.3f}", "20", f"{c[1]:.3f}", "30", "0.0", "40", f"{r:.3f}"]
 
     def text(self, p, s, h, layer="TEXT", center=True):
         self.ents += ["0", "TEXT", "8", layer, "62", str(self._c(layer)),
-                      "10", f"{p[0]:.1f}", "20", f"{p[1]:.1f}", "30", "0.0", "40", f"{h:.1f}", "1", str(s)]
+                      "10", f"{p[0]:.3f}", "20", f"{p[1]:.3f}", "30", "0.0", "40", f"{h:.3f}", "1", str(s)]
         if center:
-            self.ents += ["72", "1", "11", f"{p[0]:.1f}", "21", f"{p[1]:.1f}", "31", "0.0"]
+            self.ents += ["72", "1", "11", f"{p[0]:.3f}", "21", f"{p[1]:.3f}", "31", "0.0"]
 
     def dumps(self):
         layers = []
         for name, col in self.COLORS.items():
             layers += ["0", "LAYER", "2", name, "70", "0", "62", str(col), "6", "CONTINUOUS"]
-        head = ["0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1009", "9", "$INSUNITS", "70", "4",
+        head = ["0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1009", "9", "$INSUNITS", "70", str(self.insunits),
                 "0", "ENDSEC",
                 "0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LAYER", "70", str(len(self.COLORS))] + layers + \
                ["0", "ENDTAB", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES"]
         return "\n".join(head + self.ents + ["0", "ENDSEC", "0", "EOF"]) + "\n"
+
+
+def _dxf_plan(d, lay, lines, M=1000.0, ox=0.0, oy=0.0):
+    """Plan entities; plant metres -> drawing units: X = ox + E * M, Y = oy + N * M."""
+    P = lambda x, y: (ox + x * M, oy + y * M)
+    e0, n0 = lay.origin
+    w, h = lay.size
+    d.pline([P(x, y) for x, y in lay.plot_poly()], "PLOT")
+    for k in lay.keep_out:
+        d.pline([P(x, y) for x, y in k["poly"]], "KEEPOUT")
+        cx = sum(q[0] for q in k["poly"]) / len(k["poly"])
+        cy = sum(q[1] for q in k["poly"]) / len(k["poly"])
+        d.text(P(cx, cy), k["name"], 0.3 * M, "KEEPOUT")
+    for gx in lay.grid_x:
+        d.line(P(gx, n0 - 1), P(gx, n0 + h + 1), "GRID")
+    for gy in lay.grid_y:
+        d.line(P(e0 - 1, gy), P(e0 + w + 1, gy), "GRID")
+    for it in lay.items:
+        layer = "RACK" if it.type == "rack" else "EQUIPMENT"
+        if it.is_cyl:
+            d.circle(P(*it.pos), it.D / 2 * M, layer)
+        else:
+            d.pline([P(x, y) for x, y in it.footprint()], layer)
+        if it.clearance > 0:
+            d.pline([P(x, y) for x, y in it.footprint(grow=it.clearance)], "ACCESS")
+        d.text(P(*it.pos), it.tag, 0.25 * M)
+        for nz in it.nozzle_list():
+            d.circle(P(nz["E"], nz["N"]), 0.06 * M, "NOZZLE")
+            d.text(P(nz["E"] + 0.15, nz["N"] + 0.15), nz["id"], 0.12 * M, "NOZZLE", center=False)
+    nzmap = lay.nozzle_map()
+    for c in (lay.connections if lines else []):
+        a, b = nzmap.get(c["from"]), nzmap.get(c["to"])
+        if a and b:
+            d.line(P(a["E"], a["N"]), P(b["E"], b["N"]), "CONNECTION")
+
+
+def write_site_dxf(lay, path, lines=True):
+    """Plan only, in the coordinates and units of the site drawing it came from, so it can be
+    inserted (or XREF-ed) at 0,0 on that drawing."""
+    si = lay.site
+    f = si["scale_to_m"]
+    units = {0.001: 4, 0.01: 5, 1.0: 6, 0.0254: 1, 0.3048: 2}.get(f, 0)
+    d = Dxf(insunits=units)
+    _dxf_plan(d, lay, lines, M=1.0 / f, ox=si["offset"][0], oy=si["offset"][1])
+    with open(path, "w", encoding="ascii", errors="replace") as fh:
+        fh.write(d.dumps())
 
 
 def write_dxf(lay, path, lines=True):
@@ -611,28 +676,7 @@ def write_dxf(lay, path, lines=True):
     M = 1000.0
     e0, n0 = lay.origin
     w, h = lay.size
-    d.pline([(x * M, y * M) for x, y in lay.plot_poly()], "PLOT")
-    for gx in lay.grid_x:
-        d.line((gx * M, (n0 - 1) * M), (gx * M, (n0 + h + 1) * M), "GRID")
-    for gy in lay.grid_y:
-        d.line(((e0 - 1) * M, gy * M), ((e0 + w + 1) * M, gy * M), "GRID")
-    for it in lay.items:
-        layer = "RACK" if it.type == "rack" else "EQUIPMENT"
-        if it.is_cyl:
-            d.circle((it.pos[0] * M, it.pos[1] * M), it.D / 2 * M, layer)
-        else:
-            d.pline([(x * M, y * M) for x, y in it.footprint()], layer)
-        if it.clearance > 0:
-            d.pline([(x * M, y * M) for x, y in it.footprint(grow=it.clearance)], "ACCESS")
-        d.text((it.pos[0] * M, it.pos[1] * M), it.tag, 250)
-        for nz in it.nozzle_list():
-            d.circle((nz["E"] * M, nz["N"] * M), 60, "NOZZLE")
-            d.text((nz["E"] * M + 150, nz["N"] * M + 150), nz["id"], 120, "NOZZLE", center=False)
-    nzmap = lay.nozzle_map()
-    for c in (lay.connections if lines else []):
-        a, b = nzmap.get(c["from"]), nzmap.get(c["to"])
-        if a and b:
-            d.line((a["E"] * M, a["N"] * M), (b["E"] * M, b["N"] * M), "CONNECTION")
+    _dxf_plan(d, lay, lines, M)
     # elevation below the plot
     hz = max(i.top_el for i in lay.items) + 1.5
     oy = (n0 - 4 - hz) * M
@@ -735,8 +779,9 @@ const g = new THREE.Mesh(new THREE.PlaneGeometry(P.size[0]+10, P.size[1]+10),
 g.rotation.x = -Math.PI/2; g.position.set(cx, -0.01, cz); g.receiveShadow = true; scene.add(g);
 const grid = new THREE.GridHelper(Math.ceil(span+10), Math.ceil(span+10), 0xb9c0c8, 0xcfd5db);
 grid.position.set(cx, 0, cz); scene.add(grid);
-const plotPts = [[0,0],[P.size[0],0],[P.size[0],P.size[1]],[0,P.size[1]],[0,0]]
-  .map(p=>new THREE.Vector3(P.origin[0]+p[0], 0.02, -(P.origin[1]+p[1])));
+const outline = P.boundary || [[0,0],[P.size[0],0],[P.size[0],P.size[1]],[0,P.size[1]]]
+  .map(p=>[P.origin[0]+p[0], P.origin[1]+p[1]]);
+const plotPts = outline.concat([outline[0]]).map(p=>new THREE.Vector3(p[0], 0.02, -p[1]));
 scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(plotPts), new THREE.LineBasicMaterial({color:0xaa2222})));
 const V = (e,n,z)=>new THREE.Vector3(e, z, -n);
 const groups = {access:new THREE.Group(), conn:new THREE.Group(), noz:new THREE.Group()};
@@ -746,6 +791,14 @@ const pickables = []; const labels = [];
 function mat(c, o=1){ return new THREE.MeshStandardMaterial({color:c, metalness:0.25, roughness:0.6, transparent:o<1, opacity:o}); }
 function addLabel(text, pos){ const el=document.createElement('div'); el.className='lbl'; el.textContent=text;
   document.body.appendChild(el); labels.push({el,pos}); }
+for (const k of (P.keep_out||[])){
+  const sh = new THREE.Shape(k.poly.map(p=>new THREE.Vector2(p[0], p[1])));
+  const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, {depth:0.3, bevelEnabled:false}),
+    new THREE.MeshStandardMaterial({color:0x8a8a8a, transparent:true, opacity:0.55, roughness:0.9}));
+  m.rotation.x = -Math.PI/2; m.receiveShadow = true; scene.add(m);
+  const kc = k.poly.reduce((a,p)=>[a[0]+p[0]/k.poly.length, a[1]+p[1]/k.poly.length],[0,0]);
+  addLabel(k.name, new THREE.Vector3(kc[0], 0.8, -kc[1]));
+}
 // ---------- realistic equipment, true size and elevation (E=x, EL=y, N=-z)
 const STEEL = 0x8a8f98, CONC = 0xbfbfbf;
 const M = (c,o=1)=>mat(c,o);

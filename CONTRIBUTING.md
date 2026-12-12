@@ -26,3 +26,9 @@ pytest -q
 
 Spacing values may be cited with their source (document, edition, table). Do not add copies or scans
 of standards, handbooks or company documents to the repository.
+
+## Releasing
+
+1. Set the same version in `.claude-plugin/plugin.json`, `pyproject.toml`, `skills/pid-to-layout/scripts/pid2layout/__init__.py` and `CITATION.cff`; add it to `CHANGELOG.md`.
+2. On GitHub: *Releases → Draft a new release*, tag `v<version>` on `main`, publish.
+3. The `release assets` workflow tests the tag and attaches `pid-to-layout-plugin-<version>.zip` (for Claude) and the wheel (for pip) to the release.

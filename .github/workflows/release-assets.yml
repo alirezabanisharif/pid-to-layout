@@ -1,0 +1,49 @@
+name: release assets
+
+# When a release is published on GitHub, build the Claude plugin zip and the Python wheel
+# from the released tag and attach both to that release.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check that the tag matches the plugin and package version
+        run: |
+          tag="${{ github.event.release.tag_name }}"
+          v="${tag#v}"
+          python - "$v" <<'PY'
+          import json, re, sys
+          v = sys.argv[1]
+          plugin = json.load(open(".claude-plugin/plugin.json"))["version"]
+          pkg = re.search(r'^version = "(.+)"', open("pyproject.toml").read(), re.M).group(1)
+          if not (plugin == pkg == v):
+              sys.exit(f"tag {v}, plugin.json {plugin}, pyproject {pkg}: they must match")
+          print("version", v)
+          PY
+      - name: Test
+        run: |
+          pip install -e ".[test]"
+          pytest -q
+      - name: Build the plugin zip (manifest at the top of the archive) and the wheel
+        run: |
+          tag="${{ github.event.release.tag_name }}"
+          mkdir dist
+          git archive --format=zip -o "dist/pid-to-layout-plugin-${tag#v}.zip" HEAD
+          pip wheel . --no-deps -w dist
+          ls -la dist
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber

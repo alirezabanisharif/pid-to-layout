@@ -24,7 +24,7 @@
 
 The repo is also a **Claude plugin** with the skill `pid-to-layout`: describe the unit or attach the P&ID, and Claude writes the input, asks for the plot, colour and connection lines, runs the tool and hands over the drawings.
 
-* **Claude (claude.ai / desktop):** download the plugin zip from the [latest release](https://github.com/alirezabanisharif/pid-to-layout/releases/latest) (or this repo as a zip) and upload it on the Plugins page with *Upload a plugin*.
+* **Claude (claude.ai / desktop):** download `pid-to-layout-plugin-<version>.zip` from the [latest release](https://github.com/alirezabanisharif/pid-to-layout/releases/latest) and upload it on the Plugins page with *Upload a plugin*. (Use that file, not GitHub's "Download ZIP" of the repo: GitHub puts everything in an extra folder, so the plugin manifest is not at the top of the archive.)
 * **Claude Code:** `/plugin marketplace add alirezabanisharif/pid-to-layout`, then `/plugin install pid-to-layout@pid-to-layout`.
 
 It works well together with the [P&ID generator](https://github.com/alirezabanisharif/claude-pid-generator) plugin: the P&ID's line list and nozzles become the layout input.
@@ -39,6 +39,8 @@ P&ID ──► pid-to-layout ──► 3D pipe routing ──► isometrics (PCF
 This repo covers the layout only. 3D pipe routing and isometrics are a separate project that reads this tool's `*_routing_input.json` ([docs/data-contract.md](skills/pid-to-layout/references/data-contract.md)), so each side can change without breaking the other.
 
 ## Quick start
+
+Or install only the tool: `pip install pid2layout-<version>-py3-none-any.whl` from the [latest release](https://github.com/alirezabanisharif/pid-to-layout/releases/latest), or from source:
 
 ```bash
 git clone https://github.com/alirezabanisharif/pid-to-layout.git

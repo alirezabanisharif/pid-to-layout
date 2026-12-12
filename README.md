@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/alirezabanisharif/pid-to-layout/actions/workflows/tests.yml/badge.svg)](https://github.com/alirezabanisharif/pid-to-layout/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)
 
 **Open-source equipment layout (plot plan) for process plants, driven by the P&ID:** equipment, nozzles and line list in, an optimised plot plan out, as plain Python with text inputs that an engineer (or an AI agent) can write and review.
 
@@ -35,7 +35,7 @@ pid2layout examples/scrubber_unit.yaml -o out/
 pid2layout examples/methanol_unit_400.yaml -o out/ --optimize      # optimised plot plan
 ```
 
-Python 3.9 or newer; the only required package is PyYAML. For PDF and PNG output install `rsvg-convert` (librsvg: `apt install librsvg2-bin`, `brew install librsvg`, or the Windows build); without it you get SVG, DXF and everything else.
+Python 3.10 or newer; the only required package is PyYAML. For PDF and PNG output install `rsvg-convert` (librsvg: `apt install librsvg2-bin`, `brew install librsvg`, or the Windows build); without it you get SVG, DXF and everything else.
 
 Run in a terminal, the tool asks three questions (plot, colour, connection lines); every answer can also be given on the command line or in the YAML, so scripts and AI agents run it without prompts.
 

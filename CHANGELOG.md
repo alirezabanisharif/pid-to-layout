@@ -4,7 +4,7 @@
 
 First public release.
 
-* Packaging, CI (Python 3.9 to 3.13), contributing guide, citation file, issue templates.
+* Packaging, CI (Python 3.10 to 3.13), contributing guide, citation file, issue templates.
 * README: install notes, known limits.
 
 ## 0.5.0

@@ -9,7 +9,7 @@ description = "P&ID-driven equipment layout: optimised plot plan, elevation, DXF
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Alireza Banisharif"}]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = ["pyyaml>=6"]
 keywords = ["P&ID", "plot plan", "equipment layout", "spacing", "DXF", "plant design", "process engineering"]
 classifiers = [
@@ -19,7 +19,6 @@ classifiers = [
   "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.9",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",

@@ -62,8 +62,9 @@ class Sheet:
         parts = c.get("line", "").split("-")
         return self.COMMODITY.get(parts[1], "liquid") if len(parts) > 1 else "liquid"
 
-    def __init__(self, layout, color=False):
+    def __init__(self, layout, color=False, lines=True):
         self.color = color
+        self.lines = lines
         self.lay = layout
         self.out = []
         self.occupied, self.labels, self.elabels = [], [], []
@@ -201,7 +202,7 @@ class Sheet:
             self.plan_item(it)
         # connections
         nzmap = lay.nozzle_map()
-        for c in lay.connections:
+        for c in (lay.connections if self.lines else []):
             a, b = nzmap.get(c["from"]), nzmap.get(c["to"])
             if not a or not b:
                 continue
@@ -426,10 +427,11 @@ class Sheet:
         y += 4
         self.rect(x0, y - 2, 8, 4, "access")
         self.text(x0 + 11, y + 0.7, "Maintenance / access zone", 1.8)
-        y += 6
-        self.line(x0, y, x0 + 8, y, "conn")
-        self.text(x0 + 11, y + 0.7, "Process connection (straight-line preview)", 1.8)
-        if self.color:
+        if self.lines:
+            y += 6
+            self.line(x0, y, x0 + 8, y, "conn")
+            self.text(x0 + 11, y + 0.7, "Process connection (straight-line preview)", 1.8)
+        if self.lines and self.color:
             for sv, lab in (("liquid", "Process liquid"), ("gas", "Process gas / vapour"),
                             ("steam", "Steam / BFW / condensate"), ("cw", "Cooling water")):
                 y += 4
@@ -458,7 +460,8 @@ class Sheet:
             "1. Coordinates in metres: E (x), N (y), EL (z).",
             "2. Coordinates are equipment centres.",
             "3. Vessel nozzle angles clockwise from Plant North.",
-            "4. Connection lines are straight previews, not routes.",
+            ("4. Connection lines are straight previews, not routes." if self.lines
+             else "4. Process connections not shown (see line list in report)."),
             "5. Preliminary layout - not for construction.",
         ]
         errs = sum(1 for i in issues if i[0] == "ERROR")
@@ -602,7 +605,7 @@ class Dxf:
         return "\n".join(head + self.ents + ["0", "ENDSEC", "0", "EOF"]) + "\n"
 
 
-def write_dxf(lay, path):
+def write_dxf(lay, path, lines=True):
     """Plan in plant coordinates (mm). Elevation looking North drawn below the plot."""
     d = Dxf()
     M = 1000.0
@@ -626,7 +629,7 @@ def write_dxf(lay, path):
             d.circle((nz["E"] * M, nz["N"] * M), 60, "NOZZLE")
             d.text((nz["E"] * M + 150, nz["N"] * M + 150), nz["id"], 120, "NOZZLE", center=False)
     nzmap = lay.nozzle_map()
-    for c in lay.connections:
+    for c in (lay.connections if lines else []):
         a, b = nzmap.get(c["from"]), nzmap.get(c["to"])
         if a and b:
             d.line((a["E"] * M, a["N"] * M), (b["E"] * M, b["N"] * M), "CONNECTION")
@@ -737,6 +740,7 @@ const plotPts = [[0,0],[P.size[0],0],[P.size[0],P.size[1]],[0,P.size[1]],[0,0]]
 scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(plotPts), new THREE.LineBasicMaterial({color:0xaa2222})));
 const V = (e,n,z)=>new THREE.Vector3(e, z, -n);
 const groups = {access:new THREE.Group(), conn:new THREE.Group(), noz:new THREE.Group()};
+groups.conn.visible = document.getElementById('cConn').checked;
 Object.values(groups).forEach(x=>scene.add(x));
 const pickables = []; const labels = [];
 function mat(c, o=1){ return new THREE.MeshStandardMaterial({color:c, metalness:0.25, roughness:0.6, transparent:o<1, opacity:o}); }
@@ -937,7 +941,7 @@ const tmp = new THREE.Vector3();
 """
 
 
-def write_viewer(lay, path):
+def write_viewer(lay, path, lines=True):
     data = lay.routing_input()
     for eq, it in zip(data["equipment"], lay.items):
         eq.update({"D": getattr(it, "D", None), "H": it.H, "L": it.L, "W": it.W,
@@ -949,6 +953,7 @@ def write_viewer(lay, path):
     page = (VIEWER.replace("__TITLE__", esc(p.get("title", "Equipment layout")))
             .replace("__SUB__", esc(f"{p.get('drawing_no', '')} rev {p.get('rev', '')} · 3D layout review"))
             .replace("__DATA__", json.dumps(data))
-            .replace("__CYL__", json.dumps(sorted(CYL_TYPES))))
+            .replace("__CYL__", json.dumps(sorted(CYL_TYPES)))
+            .replace('id="cConn" checked', 'id="cConn"' + (" checked" if lines else "")))
     with open(path, "w", encoding="utf-8") as f:
         f.write(page)

@@ -47,9 +47,18 @@ pid2layout examples/methanol_unit_400.yaml -o out/ --optimize      # optimised p
 
 Spacing in the methanol example follows GAP.2.5.2 Table 2 (intra-unit spacing), with CCPS and handbook rules for exceptions, access and roads; every value and its source is in [docs/layout-rules-standards.md](docs/layout-rules-standards.md). They are preliminary-layout values: use your company or project spacing standard for final layout.
 
-### Colour or black-and-white
+### Two questions before drawing: colour and connection lines
 
-`--color ask` (default) asks whether to draw in the PFD colours (equipment fills by family, lines by service); `--color yes|no` or `drawing: {color: true}` in the YAML decide without asking.
+When run in a terminal, the tool asks two questions:
+
+1. **Colour?** Draw in the PFD colours (equipment fills by family, lines by service) or black-and-white. Default: black-and-white.
+2. **Connection lines?** Show the straight nozzle-to-nozzle process connections on the plot plan, in the DXF and in the 3D view. Default: yes. Without them the plot plan shows equipment only; the line list stays in the report and in `*_routing_input.json`, and in the 3D view the lines can still be switched on.
+
+To answer in advance (scripts, CI, AI agents): `--color yes|no`, `--lines yes|no`, or in the YAML:
+
+```yaml
+drawing: {color: true, lines: false}
+```
 
 PDF/PNG output uses `rsvg-convert` (librsvg) if it is installed; the SVG, DXF and everything else need only Python and PyYAML.
 

@@ -128,3 +128,14 @@ def test_optimise_lowers_cost_and_keeps_followers():
     assert (round(b[0] - a[0], 3), round(b[1] - a[1], 3)) == (0, 1.5)
     assert not [i for i in lay.check() if i[0] == "ERROR"]
 
+
+
+def test_lines_option(tmp_path):
+    run_layout(EXAMPLE, str(tmp_path / "on"), color="no", lines="yes")
+    run_layout(EXAMPLE, str(tmp_path / "off"), color="no", lines="no")
+    on = (tmp_path / "on" / "scrubber_unit_layout.svg").read_text()
+    off = (tmp_path / "off" / "scrubber_unit_layout.svg").read_text()
+    assert 'class="conn' in on and 'class="conn' not in off
+    assert "CONNECTION" not in (tmp_path / "off" / "scrubber_unit_layout.dxf").read_text().split("ENTITIES")[1]
+    assert 'id="cConn" checked' in (tmp_path / "on" / "scrubber_unit_3d.html").read_text()
+    assert 'id="cConn" checked' not in (tmp_path / "off" / "scrubber_unit_3d.html").read_text()

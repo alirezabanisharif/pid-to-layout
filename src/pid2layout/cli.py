@@ -14,21 +14,32 @@ from .layout.core import Layout
 from .layout.render import Sheet, write_dxf, write_viewer
 
 
-def ask_color(choice, data):
-    """Colour or black-and-white drawing. 'ask' prompts when run interactively;
-    otherwise the YAML 'drawing: {color: true}' decides (default: black-and-white)."""
+def ask(choice, data, key, question, default):
+    """Yes/no drawing option. 'yes'/'no' decide; 'ask' prompts when run interactively,
+    otherwise the YAML 'drawing: {<key>: true|false}' decides, else the default."""
     if choice in ("yes", "no"):
         return choice == "yes"
-    default = bool(data.get("drawing", {}).get("color", False))
+    default = bool(data.get("drawing", {}).get(key, default))
     if sys.stdin.isatty():
-        ans = input("Draw in colour with the PFD colours (equipment fills, coloured lines)? "
-                    f"[{'Y/n' if default else 'y/N'}] ").strip().lower()
+        ans = input(f"{question} [{'Y/n' if default else 'y/N'}] ").strip().lower()
         if ans:
             return ans.startswith("y")
     return default
 
 
-def run_layout(path, out, name=None, optimize=False, iters=30000, seed=7, color="ask"):
+def ask_color(choice, data):
+    """Colour (PFD colours) or black-and-white drawing; default black-and-white."""
+    return ask(choice, data, "color",
+               "Draw in colour with the PFD colours (equipment fills, coloured lines)?", False)
+
+
+def ask_lines(choice, data):
+    """Draw the process connections (straight lines nozzle to nozzle)? Default yes."""
+    return ask(choice, data, "lines",
+               "Show the process connection lines (straight nozzle-to-nozzle lines) on the drawings?", True)
+
+
+def run_layout(path, out, name=None, optimize=False, iters=30000, seed=7, color="ask", lines="ask"):
     os.makedirs(out, exist_ok=True)
     name = name or os.path.splitext(os.path.basename(path))[0]
     base = os.path.join(out, name)
@@ -39,16 +50,18 @@ def run_layout(path, out, name=None, optimize=False, iters=30000, seed=7, color=
     if optimize:
         lay.optimize(iters=iters, seed=seed)
     issues = lay.check()
+    use_color = ask_color(color, lay.data)
+    use_lines = ask_lines(lines, lay.data)
 
     with open(base + "_layout.svg", "w", encoding="utf-8") as f:
-        f.write(Sheet(lay, color=ask_color(color, lay.data)).render(issues))
+        f.write(Sheet(lay, color=use_color, lines=use_lines).render(issues))
     if shutil.which("rsvg-convert"):
         subprocess.run(["rsvg-convert", "-f", "pdf", "-o", base + "_layout.pdf", base + "_layout.svg"], check=True)
         subprocess.run(["rsvg-convert", "-d", "200", "-p", "200", "-o", base + "_layout.png", base + "_layout.svg"],
                        check=True)
-    write_dxf(lay, base + "_layout.dxf")
+    write_dxf(lay, base + "_layout.dxf", lines=use_lines)
     ri = lay.routing_input()
-    write_viewer(lay, base + "_3d.html")
+    write_viewer(lay, base + "_3d.html", lines=use_lines)
 
     with open(base + "_routing_input.json", "w", encoding="utf-8") as f:
         json.dump(ri, f, indent=2)
@@ -104,8 +117,10 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--color", choices=("ask", "yes", "no"), default="ask",
                     help="colour drawing with PFD colours; 'ask' prompts when interactive")
+    ap.add_argument("--lines", choices=("ask", "yes", "no"), default="ask",
+                    help="show process connection lines (nozzle to nozzle); 'ask' prompts when interactive")
     a = ap.parse_args(argv)
-    _, issues, report = run_layout(a.yaml, a.out, a.name, a.optimize, a.iters, a.seed, a.color)
+    _, issues, report = run_layout(a.yaml, a.out, a.name, a.optimize, a.iters, a.seed, a.color, a.lines)
     print(report)
     print(f"\noutputs written to {a.out}/")
     return 1 if any(i[0] == "ERROR" for i in issues) else 0

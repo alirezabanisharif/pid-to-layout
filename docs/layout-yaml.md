@@ -114,3 +114,13 @@ class_factor: {A1: 1.0, B1: 1.5, C1: 2.5, R1: 4.0}
 | ERROR | spacing rule not met |
 | ERROR | an item stands in a tube-bundle pull area |
 | WARN  | an item stands inside another item's access zone |
+
+## `drawing` (optional)
+
+```yaml
+drawing:
+  color: true    # PFD colours; default false (black-and-white)
+  lines: false   # show nozzle-to-nozzle connection lines; default true
+```
+
+Used when the command line says `ask` (the default) and nobody is at a terminal to answer; `--color yes|no` and `--lines yes|no` override it.

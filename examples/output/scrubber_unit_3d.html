@@ -72,6 +72,7 @@ const plotPts = [[0,0],[P.size[0],0],[P.size[0],P.size[1]],[0,P.size[1]],[0,0]]
 scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(plotPts), new THREE.LineBasicMaterial({color:0xaa2222})));
 const V = (e,n,z)=>new THREE.Vector3(e, z, -n);
 const groups = {access:new THREE.Group(), conn:new THREE.Group(), noz:new THREE.Group()};
+groups.conn.visible = document.getElementById('cConn').checked;
 Object.values(groups).forEach(x=>scene.add(x));
 const pickables = []; const labels = [];
 function mat(c, o=1){ return new THREE.MeshStandardMaterial({color:c, metalness:0.25, roughness:0.6, transparent:o<1, opacity:o}); }

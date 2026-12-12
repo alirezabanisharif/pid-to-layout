@@ -283,7 +283,7 @@ class Equipment:
             self.cone = float(d.get("cone", 0.0))  # cyclone / hopper cone height (below shell)
             self.d_out = float(d.get("d_out", 0.25 * self.D))
             self.L, self.W = self.D, self.D
-        elif self.type == "horizontal_vessel":
+        elif self.type == "horizontal_vessel" or (self.type == "heat_exchanger" and "D" in d and "W" not in d):
             self.D = float(d["D"])
             self.L, self.W, self.H = float(d["L"]), self.D, self.D
             if "cl_el" in d:

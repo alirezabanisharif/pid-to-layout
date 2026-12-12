@@ -25,7 +25,7 @@ the 3D page come out.
    (`size-commodity-seq-class-insul`, e.g. `10"-P-40302-C1-H`; size and class drive the piping cost).
    Ask for what is missing and matters (sizes of the large items, which items stand on a
    structure, which exchangers have a removable bundle); assume the rest and list the assumptions.
-2. **Write the YAML** (`references/layout-yaml.md`; start from `examples/scrubber_unit.yaml`, small,
+2. **Write the YAML** (`references/layout-yaml.md`; start from `examples/solvent_recovery_unit.yaml`, small,
    or `examples/methanol_unit_400.yaml`, a full unit with GAP spacing, rack, roads, structure).
    * Leave `pos` out to let the tool place an item; fix only what the user fixed (rack, heater, roads).
    * `spacing:` rules from the user's standard; if none is given, use the GAP.2.5.2 set of the methanol
@@ -75,7 +75,7 @@ first; a PDF or image of a site has no reliable scale and is not read.
 * `references/layout-rules-standards.md`: spacing values and their sources (GAP.2.5.2, CCPS,
   Bausbacher & Hunt, Moran), exceptions used in the methanol example
 * `references/data-contract.md`: `*_routing_input.json` for pipe-routing tools
-* `examples/`: scrubber unit, methanol unit 400, a sample site DXF, and their outputs
+* `examples/`: solvent recovery unit, methanol unit 400, a sample site DXF, and their outputs
 
 ## Limits
 

@@ -4,8 +4,8 @@ All lengths are in metres. Plant coordinates: **E** = x (east), **N** = y (north
 
 ```yaml
 project:            # title block text (all optional)
-  company: PCA Air
-  title: Air treatment unit - equipment layout
+  company: ACME Process Engineering
+  title: Solvent recovery unit - equipment layout
   client: Example client
   drawing_no: LAY-0001
   rev: A

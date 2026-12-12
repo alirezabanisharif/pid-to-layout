@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 - 2026-12-12
+
+* New small example: solvent recovery unit (stripping column, reboiler, condenser over the reflux drum, feed/bottoms exchanger, pumps, tanks), replacing the earlier air-treatment example.
+* Fix: a `heat_exchanger` given with a diameter `D` (as documented) no longer fails asking for `W`.
+
 ## 1.1.0 - 2026-12-12
 
 * The repo is a Claude plugin: `.claude-plugin/plugin.json`, marketplace file, and the skill `skills/pid-to-layout/SKILL.md` (workflow for Claude: input from the P&ID, the three questions, run, check, deliver).

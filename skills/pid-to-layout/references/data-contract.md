@@ -12,7 +12,7 @@ projects change independently; a breaking change bumps the major version.
   "units": "m; E=x east, N=y north, EL=z up",
   "plot": {"origin": [0, 0], "size": [30, 20]},
   "equipment": [
-    {"tag": "T-101", "name": "Packed scrubber", "type": "scrubber",
+    {"tag": "T-101", "name": "Solvent stripping column", "type": "column",
      "pos": [11.0, 15.5], "rot": 0, "base_el": 0.3, "top_el": 10.8,
      "footprint": [[E, N], ...],          // plan polygon = obstacle for routing
      "clearance": 1.0},

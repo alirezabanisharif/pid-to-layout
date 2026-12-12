@@ -46,7 +46,7 @@ Or install only the tool: `pip install pid2layout-<version>-py3-none-any.whl` fr
 git clone https://github.com/alirezabanisharif/pid-to-layout.git
 cd pid-to-layout
 pip install -e .
-pid2layout skills/pid-to-layout/examples/scrubber_unit.yaml -o out/
+pid2layout skills/pid-to-layout/examples/solvent_recovery_unit.yaml -o out/
 pid2layout skills/pid-to-layout/examples/methanol_unit_400.yaml -o out/ --optimize      # optimised plot plan
 ```
 
@@ -138,16 +138,16 @@ drawing: {color: true, lines: false}
 ```yaml
 plot: {origin: [0, 0], size: [30, 20]}
 equipment:
-  - {tag: T-101, type: scrubber, pos: [11, 15.5], D: 2.2, H: 10.5,
-     nozzles: [{id: N4, size: DN150, face: shell, angle: 180, elev: 0.4}]}
-  - {tag: P-101A, type: pump, L: 1.6, W: 0.6, H: 0.9,          # no pos -> auto-placed
+  - {tag: T-101, type: column, pos: [11, 15.5], D: 1.2, H: 15, base_el: 1.5,
+     nozzles: [{id: N4, size: DN80, face: shell, angle: 180, elev: 0.2}]}
+  - {tag: P-102A, type: pump, L: 1.4, W: 0.6, H: 0.8,          # no pos -> auto-placed
      zone: [2, 2, 28, 7.5],
-     nozzles: [{id: S, size: DN150, face: W, elev: 0.35}]}
+     nozzles: [{id: S, size: DN80, face: W, elev: 0.3}]}
 connections:
-  - {line: 150-SC-101, from: T-101.N4, to: P-101A.S}
+  - {line: 80-SL-115-A1, from: T-101.N4, to: P-102A.S}
 ```
 
-Full reference: [docs/layout-yaml.md](skills/pid-to-layout/references/layout-yaml.md). Output for pipe routing: [docs/data-contract.md](skills/pid-to-layout/references/data-contract.md).
+Full reference: [layout-yaml.md](skills/pid-to-layout/references/layout-yaml.md). Output for pipe routing: [data-contract.md](skills/pid-to-layout/references/data-contract.md).
 
 ## Conventions
 

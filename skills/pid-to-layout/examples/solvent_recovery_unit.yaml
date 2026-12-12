@@ -1,0 +1,215 @@
+# Example: solvent recovery unit (stripping column with reboiler, overhead condenser over the
+# reflux drum, feed/bottoms exchanger, pumps, feed and product tanks).
+# Units: metres. E = east (x), N = north (y), EL = elevation (z).
+# Items without `pos` are auto-placed (optionally inside `zone` or `near` another item).
+# Run:  pid2layout solvent_recovery_unit.yaml -o out/ --optimize
+
+project:
+  company: ACME Process Engineering
+  title: Solvent recovery unit - equipment layout
+  client: Example client
+  drawing_no: SRU-LAY-0001
+  rev: A
+  drawn: A. Banisharif
+  status: PRELIMINARY
+
+plot:
+  origin: [0, 0]
+  size: [30, 20]
+  grid:
+    x: [0, 6, 12, 18, 24, 30]
+    y: [0, 10, 20]
+  placement_step: 0.5
+
+equipment:
+  # ---- north row: column and overhead system ----------------------------------
+  - tag: TK-101
+    name: Feed tank (spent solvent)
+    type: tank
+    pos: [3.5, 15.5]
+    D: 3.2
+    H: 4.5
+    base_el: 0.2
+    nozzles:
+      - {id: N1, size: DN80, service: Outlet to feed pumps, face: shell, angle: 90, elev: 0.3}
+      - {id: N2, size: DN50, service: Fill, face: top}
+
+  - tag: T-101
+    name: Solvent stripping column
+    type: column
+    pos: [11.0, 15.5]
+    D: 1.2
+    H: 15.0
+    base_el: 1.5          # skirt
+    nozzles:
+      - {id: N1, size: DN50,  service: Feed, face: shell, angle: 270, elev: 9.0}
+      - {id: N2, size: DN250, service: Overhead vapour, face: top}
+      - {id: N3, size: DN50,  service: Reflux, face: shell, angle: 0, elev: 13.5}
+      - {id: N4, size: DN80,  service: Bottoms to pumps, face: shell, angle: 180, elev: 0.2}
+      - {id: N5, size: DN150, service: To reboiler, face: shell, angle: 90, elev: 0.5}
+      - {id: N6, size: DN200, service: Reboiler return, face: shell, angle: 90, elev: 2.0}
+
+  - tag: E-102
+    name: Thermosiphon reboiler
+    type: heat_exchanger
+    D: 0.8
+    L: 3.5
+    cl_el: 1.5
+    pull: E
+    near: T-101
+    zone: [13, 12.5, 29, 19.5]
+    nozzles:
+      - {id: N1, size: DN150, service: Process in, face: W}
+      - {id: N2, size: DN200, service: Vapour/liquid out, face: top, at: [-1.2, 0]}
+      - {id: N3, size: DN100, service: Steam in, face: top, at: [1.2, 0]}
+      - {id: N4, size: DN50,  service: Condensate out, face: bottom, at: [1.2, 0]}
+
+  - tag: V-101
+    name: Reflux drum (on structure)
+    type: horizontal_vessel
+    on_structure: true
+    L: 3.0
+    D: 1.2
+    cl_el: 4.5
+    pos: [19.0, 15.5]     # structure east of the reboiler
+    nozzles:
+      - {id: N1, size: DN100, service: Condensate in, face: top, at: [-1.0, 0]}
+      - {id: N2, size: DN80,  service: To reflux pumps, face: bottom, at: [-0.8, 0]}
+
+  - tag: E-103
+    name: Overhead condenser (on structure)
+    type: heat_exchanger
+    follow: {tag: V-101, offset: [0, 0]}
+    on_structure: true
+    L: 3.5
+    D: 0.8
+    cl_el: 7.0
+    zone: [19, 13.5, 29, 19.5]
+    nozzles:
+      - {id: N1, size: DN250, service: Vapour in, face: top, at: [-1.2, 0]}
+      - {id: N2, size: DN100, service: Condensate out, face: bottom, at: [1.2, 0]}
+
+  - tag: P-103A
+    name: Reflux pump A
+    type: pump
+    L: 1.4
+    W: 0.6
+    H: 0.8
+    zone: [22.5, 12.5, 29, 17.5]
+    nozzles:
+      - {id: S, size: DN80, service: Suction, face: W, elev: 0.3}
+      - {id: D, size: DN50, service: Discharge, face: top, at: [-0.4, 0]}
+
+  - tag: P-103B
+    name: Reflux pump B (spare)
+    type: pump
+    follow: {tag: P-103A, offset: [0, 1.6]}
+    L: 1.4
+    W: 0.6
+    H: 0.8
+    zone: [22.5, 12.5, 29, 17.5]
+    nozzles:
+      - {id: S, size: DN80, service: Suction, face: W, elev: 0.3}
+      - {id: D, size: DN50, service: Discharge, face: top, at: [-0.4, 0]}
+
+  # ---- pipe rack ---------------------------------------------------------------
+  - tag: PR-01
+    name: Pipe rack
+    type: rack
+    pos: [15.0, 10.0]
+    L: 24.0
+    W: 3.0
+    bay: 6.0
+    tiers: [4.5, 6.0]
+
+  # ---- south row: auto-placed --------------------------------------------------
+  - tag: P-101A
+    name: Feed pump A
+    type: pump
+    L: 1.4
+    W: 0.6
+    H: 0.8
+    zone: [1, 1, 29, 7.5]
+    nozzles:
+      - {id: S, size: DN80, service: Suction, face: W, elev: 0.3}
+      - {id: D, size: DN50, service: Discharge, face: top, at: [-0.4, 0]}
+
+  - tag: P-101B
+    name: Feed pump B (spare)
+    type: pump
+    follow: {tag: P-101A, offset: [0, 1.6]}
+    L: 1.4
+    W: 0.6
+    H: 0.8
+    zone: [1, 1, 29, 7.5]
+    nozzles:
+      - {id: S, size: DN80, service: Suction, face: W, elev: 0.3}
+      - {id: D, size: DN50, service: Discharge, face: top, at: [-0.4, 0]}
+
+  - tag: E-101
+    name: Feed/bottoms exchanger
+    type: heat_exchanger
+    D: 0.6
+    L: 4.0
+    cl_el: 1.2
+    pull: W
+    zone: [1, 1, 29, 7.5]
+    nozzles:
+      - {id: N1, size: DN50, service: Feed in (shell), face: top, at: [-1.5, 0]}
+      - {id: N2, size: DN50, service: Feed out (shell), face: top, at: [1.5, 0]}
+      - {id: N3, size: DN50, service: Bottoms in (tubes), face: E}
+      - {id: N4, size: DN50, service: Bottoms out (tubes), face: W}
+
+  - tag: P-102A
+    name: Bottoms pump A
+    type: pump
+    L: 1.4
+    W: 0.6
+    H: 0.8
+    zone: [1, 1, 29, 7.5]
+    nozzles:
+      - {id: S, size: DN80, service: Suction, face: W, elev: 0.3}
+      - {id: D, size: DN50, service: Discharge, face: top, at: [-0.4, 0]}
+
+  - tag: P-102B
+    name: Bottoms pump B (spare)
+    type: pump
+    follow: {tag: P-102A, offset: [0, 1.6]}
+    L: 1.4
+    W: 0.6
+    H: 0.8
+    zone: [1, 1, 29, 7.5]
+    nozzles:
+      - {id: S, size: DN80, service: Suction, face: W, elev: 0.3}
+      - {id: D, size: DN50, service: Discharge, face: top, at: [-0.4, 0]}
+
+  - tag: TK-102
+    name: Recovered solvent tank
+    type: tank
+    D: 2.4
+    H: 3.5
+    base_el: 0.2
+    zone: [1, 1, 29, 7.5]
+    nozzles:
+      - {id: N1, size: DN50, service: Inlet, face: top}
+      - {id: N2, size: DN50, service: Outlet, face: shell, angle: 90, elev: 0.3}
+
+connections:
+  - {line: 80-SL-101-A1,  from: TK-101.N1, to: P-101A.S}
+  - {line: 80-SL-102-A1,  from: TK-101.N1, to: P-101B.S}
+  - {line: 50-SL-103-A1,  from: P-101A.D, to: E-101.N1}
+  - {line: 50-SL-104-A1,  from: P-101B.D, to: E-101.N1}
+  - {line: 50-SL-105-A1-H, from: E-101.N2, to: T-101.N1}
+  - {line: 250-SV-106-A1-H, from: T-101.N2, to: E-103.N1}
+  - {line: 100-SL-107-A1, from: E-103.N2, to: V-101.N1}
+  - {line: 80-SL-108-A1,  from: V-101.N2, to: P-103A.S}
+  - {line: 80-SL-109-A1,  from: V-101.N2, to: P-103B.S}
+  - {line: 50-SL-110-A1,  from: P-103A.D, to: T-101.N3}
+  - {line: 50-SL-111-A1,  from: P-103B.D, to: T-101.N3}
+  - {line: 50-SL-112-A1,  from: P-103A.D, to: TK-102.N1}
+  - {line: 150-SL-113-A1-H, from: T-101.N5, to: E-102.N1}
+  - {line: 200-SV-114-A1-H, from: E-102.N2, to: T-101.N6}
+  - {line: 80-SL-115-A1-H, from: T-101.N4, to: P-102A.S}
+  - {line: 80-SL-116-A1-H, from: T-101.N4, to: P-102B.S}
+  - {line: 50-SL-117-A1-H, from: P-102A.D, to: E-101.N3}
+  - {line: 50-SL-118-A1-H, from: P-102B.D, to: E-101.N3}

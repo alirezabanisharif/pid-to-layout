@@ -7,7 +7,7 @@ from pid2layout.cli import run_layout
 from pid2layout.layout.core import Layout, circle_poly, polys_overlap, rect_poly
 
 HERE = os.path.dirname(__file__)
-EXAMPLE = os.path.join(HERE, "..", "skills", "pid-to-layout", "examples", "scrubber_unit.yaml")
+EXAMPLE = os.path.join(HERE, "..", "skills", "pid-to-layout", "examples", "solvent_recovery_unit.yaml")
 
 
 def mini(equipment, connections=None, size=(20, 10)):
@@ -72,8 +72,8 @@ def test_example_runs_clean(tmp_path):
     lay, issues, _ = run_layout(EXAMPLE, str(tmp_path))
     assert not [i for i in issues if i[0] == "ERROR"]
     for suffix in ("_layout.svg", "_layout.dxf", "_3d.html", "_routing_input.json", "_nozzles.csv", "_check.md"):
-        assert (tmp_path / f"scrubber_unit{suffix}").exists()
-    dxf = (tmp_path / "scrubber_unit_layout.dxf").read_text()
+        assert (tmp_path / f"solvent_recovery_unit{suffix}").exists()
+    dxf = (tmp_path / "solvent_recovery_unit_layout.dxf").read_text()
     assert dxf.rstrip().endswith("EOF")
 
 
@@ -133,12 +133,12 @@ def test_optimise_lowers_cost_and_keeps_followers():
 def test_lines_option(tmp_path):
     run_layout(EXAMPLE, str(tmp_path / "on"), color="no", lines="yes")
     run_layout(EXAMPLE, str(tmp_path / "off"), color="no", lines="no")
-    on = (tmp_path / "on" / "scrubber_unit_layout.svg").read_text()
-    off = (tmp_path / "off" / "scrubber_unit_layout.svg").read_text()
+    on = (tmp_path / "on" / "solvent_recovery_unit_layout.svg").read_text()
+    off = (tmp_path / "off" / "solvent_recovery_unit_layout.svg").read_text()
     assert 'class="conn' in on and 'class="conn' not in off
-    assert "CONNECTION" not in (tmp_path / "off" / "scrubber_unit_layout.dxf").read_text().split("ENTITIES")[1]
-    assert 'id="cConn" checked' in (tmp_path / "on" / "scrubber_unit_3d.html").read_text()
-    assert 'id="cConn" checked' not in (tmp_path / "off" / "scrubber_unit_3d.html").read_text()
+    assert "CONNECTION" not in (tmp_path / "off" / "solvent_recovery_unit_layout.dxf").read_text().split("ENTITIES")[1]
+    assert 'id="cConn" checked' in (tmp_path / "on" / "solvent_recovery_unit_3d.html").read_text()
+    assert 'id="cConn" checked' not in (tmp_path / "off" / "solvent_recovery_unit_3d.html").read_text()
 
 
 # ---------------------------------------------------------------- plot size and site drawing
@@ -157,7 +157,7 @@ def test_plot_too_small_reports_a_minimum_that_fits(tmp_path):
         run_layout(EXAMPLE, str(tmp_path), color="no", lines="no", plot="14x9", progress=lambda m: None)
     W, H = e.value.minimum
     assert W > 14 or H > 9
-    assert "smallest plot" in (tmp_path / "scrubber_unit_check.md").read_text()
+    assert "smallest plot" in (tmp_path / "solvent_recovery_unit_check.md").read_text()
     ok, lay, why = try_fit(with_plot(_yaml(), size=(W, H)))
     assert ok, why
     lay, issues, _ = run_layout(EXAMPLE, str(tmp_path), color="no", lines="no", plot=f"{W}x{H}")
@@ -202,7 +202,7 @@ def test_site_dxf_boundary_and_keep_out(tmp_path):
     for it in lay.items:
         for k in lay.keep_out:
             assert not polys_intersect(it.footprint(grow=it.clearance), k["poly"]), (it.tag, k["name"])
-    assert (tmp_path / "out" / "scrubber_unit_layout_on_site.dxf").exists()
+    assert (tmp_path / "out" / "solvent_recovery_unit_layout_on_site.dxf").exists()
 
 
 def test_edge_road_follows_the_plot():

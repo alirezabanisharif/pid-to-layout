@@ -12,13 +12,22 @@
 * draws an A3 plot plan + elevation (SVG / PDF / PNG), a layered DXF and an interactive **3D equipment view** at true size and elevation,
 * writes nozzle coordinates in plant coordinates for the piping design that follows.
 
-![Methanol unit 400: optimised plot plan and elevation](examples/output/methanol_unit_400_layout.png)
+![Methanol unit 400: optimised plot plan and elevation](skills/pid-to-layout/examples/output/methanol_unit_400_layout.png)
 
-*Methanol synthesis unit (reformer, synthesis loop, refining): 16 items placed by the optimiser, 27 % lower weighted piping cost than the first-fit placement, spacing per GAP.2.5.2, zero rule violations. Input: [examples/methanol_unit_400.yaml](examples/methanol_unit_400.yaml).*
+*Methanol synthesis unit (reformer, synthesis loop, refining): 16 items placed by the optimiser, 27 % lower weighted piping cost than the first-fit placement, spacing per GAP.2.5.2, zero rule violations. Input: [skills/pid-to-layout/examples/methanol_unit_400.yaml](skills/pid-to-layout/examples/methanol_unit_400.yaml).*
 
 ![Methanol unit 400 in the interactive 3D equipment view](docs/images/3d_view.png)
 
 *The same layout in the 3D equipment view (`*_3d.html`, opens in any browser): reformer with stack, waste-heat boiler, pipe rack, column with the overhead condenser and reflux drum on a structure, converter, compressors on their skids, roads. Equipment at true size and elevation, with access zones, nozzles and connections.*
+
+## Use it in Claude
+
+The repo is also a **Claude plugin** with the skill `pid-to-layout`: describe the unit or attach the P&ID, and Claude writes the input, asks for the plot, colour and connection lines, runs the tool and hands over the drawings.
+
+* **Claude (claude.ai / desktop):** download the plugin zip from the [latest release](https://github.com/alirezabanisharif/pid-to-layout/releases/latest) (or this repo as a zip) and upload it on the Plugins page with *Upload a plugin*.
+* **Claude Code:** `/plugin marketplace add alirezabanisharif/pid-to-layout`, then `/plugin install pid-to-layout@pid-to-layout`.
+
+It works well together with the [P&ID generator](https://github.com/alirezabanisharif/claude-pid-generator) plugin: the P&ID's line list and nozzles become the layout input.
 
 ## Where it fits
 
@@ -27,7 +36,7 @@ P&ID ──► pid-to-layout ──► 3D pipe routing ──► isometrics (PCF
          (this repo)       └──── separate project, in development ────┘
 ```
 
-This repo covers the layout only. 3D pipe routing and isometrics are a separate project that reads this tool's `*_routing_input.json` ([docs/data-contract.md](docs/data-contract.md)), so each side can change without breaking the other.
+This repo covers the layout only. 3D pipe routing and isometrics are a separate project that reads this tool's `*_routing_input.json` ([docs/data-contract.md](skills/pid-to-layout/references/data-contract.md)), so each side can change without breaking the other.
 
 ## Quick start
 
@@ -35,8 +44,8 @@ This repo covers the layout only. 3D pipe routing and isometrics are a separate 
 git clone https://github.com/alirezabanisharif/pid-to-layout.git
 cd pid-to-layout
 pip install -e .
-pid2layout examples/scrubber_unit.yaml -o out/
-pid2layout examples/methanol_unit_400.yaml -o out/ --optimize      # optimised plot plan
+pid2layout skills/pid-to-layout/examples/scrubber_unit.yaml -o out/
+pid2layout skills/pid-to-layout/examples/methanol_unit_400.yaml -o out/ --optimize      # optimised plot plan
 ```
 
 Python 3.10 or newer; the only required package is PyYAML. For PDF and PNG output install `rsvg-convert` (librsvg: `apt install librsvg2-bin`, `brew install librsvg`, or the Windows build); without it you get SVG, DXF and everything else.
@@ -58,7 +67,7 @@ Run in a terminal, the tool asks three questions (plot, colour, connection lines
    * stacking only for equipment `on_structure` (condenser over reflux drum),
    * `follow:` keeps spares and stacked items together (P-402B beside P-402A).
 
-Spacing in the methanol example follows GAP.2.5.2 Table 2 (intra-unit spacing), with CCPS and handbook rules for exceptions, access and roads; every value and its source is in [docs/layout-rules-standards.md](docs/layout-rules-standards.md). They are preliminary-layout values: use your company or project spacing standard for final layout.
+Spacing in the methanol example follows GAP.2.5.2 Table 2 (intra-unit spacing), with CCPS and handbook rules for exceptions, access and roads; every value and its source is in [docs/layout-rules-standards.md](skills/pid-to-layout/references/layout-rules-standards.md). They are preliminary-layout values: use your company or project spacing standard for final layout.
 
 ### The plot: a size, an outline or the site drawing
 
@@ -83,12 +92,12 @@ The same from the command line: `--plot 86x62`, `--plot auto`, `--plot "0,0 100,
 On a different plot, the YAML layout is scaled to it: fixed positions, zones, grid and rack length follow the plot, roads with `edge:` run along the new edge, and an item whose fixed position then does not fit is placed automatically (all listed in the report).
 
 ```bash
-pid2layout examples/methanol_unit_400.yaml -o out/ --site examples/site/methanol_site.dxf --optimize
+pid2layout skills/pid-to-layout/examples/methanol_unit_400.yaml -o out/ --site skills/pid-to-layout/examples/site/methanol_site.dxf --optimize
 ```
 
-![Methanol unit 400 on an irregular site with an existing building and a road](examples/output/on_site/methanol_unit_400_layout.png)
+![Methanol unit 400 on an irregular site with an existing building and a road](skills/pid-to-layout/examples/output/on_site/methanol_unit_400_layout.png)
 
-*The same unit on the sample site drawing [examples/site/methanol_site.dxf](examples/site/methanol_site.dxf): boundary from layer PERCEEL (Belgian Lambert coordinates, mm), existing building and road as keep-out areas.*
+*The same unit on the sample site drawing [skills/pid-to-layout/examples/site/methanol_site.dxf](skills/pid-to-layout/examples/site/methanol_site.dxf): boundary from layer PERCEEL (Belgian Lambert coordinates, mm), existing building and road as keep-out areas.*
 
 ### Colour and connection lines
 
@@ -136,7 +145,7 @@ connections:
   - {line: 150-SC-101, from: T-101.N4, to: P-101A.S}
 ```
 
-Full reference: [docs/layout-yaml.md](docs/layout-yaml.md). Output for pipe routing: [docs/data-contract.md](docs/data-contract.md).
+Full reference: [docs/layout-yaml.md](skills/pid-to-layout/references/layout-yaml.md). Output for pipe routing: [docs/data-contract.md](skills/pid-to-layout/references/data-contract.md).
 
 ## Conventions
 

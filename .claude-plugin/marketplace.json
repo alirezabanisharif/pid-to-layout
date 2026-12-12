@@ -1,0 +1,22 @@
+{
+  "name": "pid-to-layout",
+  "description": "Equipment layout (plot plan) for process units from the P&ID: placement, piping-cost optimiser, spacing rules, site DXF, minimum plot, drawings, DXF and 3D view.",
+  "owner": {
+    "name": "Alireza Banisharif"
+  },
+  "plugins": [
+    {
+      "name": "pid-to-layout",
+      "displayName": "P&ID to Layout (plot plan)",
+      "source": "./",
+      "skills": [
+        "./skills/pid-to-layout"
+      ],
+      "strict": false,
+      "description": "Equipment layout (plot plan) for process units from the P&ID: placement, piping-cost optimiser, spacing rules (GAP.2.5.2 / CCPS), site DXF with keep-out areas, minimum plot, A3 plot plan + elevation, DXF and 3D equipment view.",
+      "category": "process-engineering",
+      "tags": ["plot-plan", "equipment-layout", "plant-design", "spacing", "dxf", "3d"],
+      "license": "MIT"
+    }
+  ]
+}

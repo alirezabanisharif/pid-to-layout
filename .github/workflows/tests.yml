@@ -23,6 +23,6 @@ jobs:
         run: pytest -q
       - name: Examples run without errors
         run: |
-          pid2layout examples/scrubber_unit.yaml -o out --color no --lines yes
-          pid2layout examples/methanol_unit_400.yaml -o out --color yes --lines yes
-          pid2layout examples/methanol_unit_400.yaml -o out/site --site examples/site/methanol_site.dxf --color yes --lines yes
+          pid2layout skills/pid-to-layout/examples/scrubber_unit.yaml -o out --color no --lines yes
+          pid2layout skills/pid-to-layout/examples/methanol_unit_400.yaml -o out --color yes --lines yes
+          pid2layout skills/pid-to-layout/examples/methanol_unit_400.yaml -o out/site --site skills/pid-to-layout/examples/site/methanol_site.dxf --color yes --lines yes

@@ -18,9 +18,9 @@ pytest -q
 
 * Keep the inputs and outputs as plain text (YAML, JSON, SVG, DXF) that an engineer can read and review.
 * New rules come with a test (`tests/test_layout.py`): one test per rule, ideally one that fails without the change.
-* `*_routing_input.json` is read by other tools ([docs/data-contract.md](docs/data-contract.md)): add fields freely, but do not rename or remove fields without a major version.
+* `*_routing_input.json` is read by other tools ([docs/data-contract.md](skills/pid-to-layout/references/data-contract.md)): add fields freely, but do not rename or remove fields without a major version.
 * If an example output changes, regenerate it:
-  `pid2layout examples/methanol_unit_400.yaml -o examples/output --optimize --iters 40000 --color yes --lines yes`
+  `pid2layout skills/pid-to-layout/examples/methanol_unit_400.yaml -o skills/pid-to-layout/examples/output --optimize --iters 40000 --color yes --lines yes`
 
 ## Standards and copyrighted material
 

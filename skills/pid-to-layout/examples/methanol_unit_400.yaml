@@ -41,7 +41,7 @@ plot:
 # Classification used (engineer to confirm):
 #   pumps = intermediate hazard (methanol, < 260 degC, < 34.5 bar, below AIT);
 #   R-401 = intermediate hazard reactor (GAP.2.5.2.A not available).
-# Exceptions (engineering decisions, see docs/layout-rules-standards.md):
+# Exceptions (engineering decisions, see references/layout-rules-standards.md):
 #   E-401 WHB is integral with the reformer outlet (CCPS Guidelines for Facility
 #   Siting and Layout, 6.8: shorter distance where a heater feeds directly into the
 #   next item, to keep the large transfer line short);

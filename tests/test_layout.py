@@ -7,7 +7,7 @@ from pid2layout.cli import run_layout
 from pid2layout.layout.core import Layout, circle_poly, polys_overlap, rect_poly
 
 HERE = os.path.dirname(__file__)
-EXAMPLE = os.path.join(HERE, "..", "examples", "scrubber_unit.yaml")
+EXAMPLE = os.path.join(HERE, "..", "skills", "pid-to-layout", "examples", "scrubber_unit.yaml")
 
 
 def mini(equipment, connections=None, size=(20, 10)):

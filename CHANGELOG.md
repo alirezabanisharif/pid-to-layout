@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 - 2026-12-12
+
+* The repo is a Claude plugin: `.claude-plugin/plugin.json`, marketplace file, and the skill `skills/pid-to-layout/SKILL.md` (workflow for Claude: input from the P&ID, the three questions, run, check, deliver).
+* Code, examples and reference docs moved into the skill folder (`skills/pid-to-layout/scripts`, `examples`, `references`); still a normal pip package (`pip install -e .`), and `python -m pid2layout` works.
+* README: images of the 3D view; how to use it in Claude.
+
 ## 1.0.0 - 2026-12-12
 
 First public release.

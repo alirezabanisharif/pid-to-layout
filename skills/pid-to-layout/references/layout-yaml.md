@@ -54,7 +54,9 @@ connections: [...]
 | `stack` | `D`, `H` | |
 | `pump`, `fan`, `box`, `skid`, `panel`, `building` | `L`, `W`, `H` | pump: motor side is local West |
 | `horizontal_vessel`, `heat_exchanger` | `L`, `D` (`cl_el` = centreline EL) | |
+| `fired_heater`, `compressor` | `L`, `W`, `H` | heater: box with stack; compressor: skid with driver; larger default access zones (3 m, 2 m) |
 | `rack` | `L`, `W`, `bay`, `tiers: [TOS1, TOS2]` | no access zone; other items may stand beside it |
+| `road` | `L`, `W` or `edge` | nothing may stand on or over it |
 
 ## Nozzles
 

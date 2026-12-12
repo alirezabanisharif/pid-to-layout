@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pid2layout"
+version = "0.3.0"
+description = "P&ID-driven equipment layout: optimised plot plan, elevation, DXF and 3D equipment view"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Alireza Banisharif"}]
+requires-python = ">=3.9"
+dependencies = ["pyyaml>=6"]
+keywords = ["P&ID", "plot plan", "equipment layout", "spacing", "DXF", "plant design", "process engineering"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+pid2layout = "pid2layout.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

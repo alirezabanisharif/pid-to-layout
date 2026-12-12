@@ -1,0 +1,130 @@
+import math
+import os
+
+import pytest
+
+from pid2layout.cli import run_layout
+from pid2layout.layout.core import Layout, circle_poly, polys_overlap, rect_poly
+
+HERE = os.path.dirname(__file__)
+EXAMPLE = os.path.join(HERE, "..", "examples", "scrubber_unit.yaml")
+
+
+def mini(equipment, connections=None, size=(20, 10)):
+    return Layout({"plot": {"origin": [0, 0], "size": list(size)},
+                   "equipment": equipment, "connections": connections or []})
+
+
+def test_overlap_basic():
+    a = rect_poly(0, 0, 2, 1, 0)
+    assert polys_overlap(a, rect_poly(1.5, 0, 2, 1, 0))
+    assert not polys_overlap(a, rect_poly(2.0, 0, 2, 1, 0))      # touching is not a clash
+    assert polys_overlap(circle_poly(0, 0, 1), circle_poly(1.5, 0, 1))
+    assert not polys_overlap(circle_poly(0, 0, 1), circle_poly(2.1, 0, 1))
+
+
+def test_vessel_shell_nozzle_orientation():
+    lay = mini([{"tag": "V-1", "type": "vertical_vessel", "pos": [5, 5], "D": 2.0, "H": 4,
+                 "nozzles": [{"id": "N1", "face": "shell", "angle": 90, "elev": 1.0, "proj": 0.2},
+                             {"id": "N2", "face": "top", "proj": 0.3}]}])
+    n1, n2 = lay.items[0].nozzle_list()
+    # 90 deg clockwise from North = East
+    assert n1["E"] == pytest.approx(6.2) and n1["N"] == pytest.approx(5.0) and n1["EL"] == 1.0
+    assert n1["dir"] == [1.0, 0.0, 0.0]
+    assert n2["EL"] == pytest.approx(4.3) and n2["dir"] == [0.0, 0.0, 1.0]
+
+
+def test_rotated_box_nozzle():
+    lay = mini([{"tag": "P-1", "type": "pump", "pos": [5, 5], "rot": 90, "L": 2, "W": 1, "H": 1,
+                 "nozzles": [{"id": "S", "face": "W", "elev": 0.3, "proj": 0.1}]}])
+    s = lay.items[0].nozzle_list()[0]
+    # local West face rotated 90 deg CCW points South
+    assert s["E"] == pytest.approx(5.0) and s["N"] == pytest.approx(3.9)
+    assert s["dir"][1] == pytest.approx(-1.0)
+
+
+def test_check_finds_clash_and_access():
+    lay = mini([
+        {"tag": "A", "type": "box", "pos": [5, 5], "L": 2, "W": 2, "clearance": 1.0},
+        {"tag": "B", "type": "box", "pos": [6, 5], "L": 2, "W": 2},           # clash
+        {"tag": "C", "type": "box", "pos": [5, 7.5], "L": 2, "W": 2, "clearance": 0},  # in A's access zone
+    ])
+    msgs = [(lvl, who) for lvl, who, _ in lay.check()]
+    assert ("ERROR", "A / B") in msgs
+    assert any(lvl == "WARN" and "C" in who for lvl, who in msgs)
+
+
+def test_auto_place_respects_zone_and_clearance():
+    lay = mini([
+        {"tag": "T-1", "type": "tank", "pos": [5, 5], "D": 2, "H": 3,
+         "nozzles": [{"id": "N1", "face": "shell", "angle": 90, "elev": 0.3}]},
+        {"tag": "P-1", "type": "pump", "L": 1.2, "W": 0.5, "H": 0.8, "zone": [8, 1, 19, 9],
+         "nozzles": [{"id": "S", "face": "W", "elev": 0.3}]},
+    ], connections=[{"from": "T-1.N1", "to": "P-1.S"}])
+    lay.auto_place()
+    p = lay.by_tag["P-1"].pos
+    assert 8 <= p[0] <= 19 and 1 <= p[1] <= 9
+    assert not [i for i in lay.check() if i[0] == "ERROR"]
+    assert math.hypot(p[0] - 5, p[1] - 5) < 6      # placed close to its connected tank
+
+
+def test_example_runs_clean(tmp_path):
+    lay, issues, _ = run_layout(EXAMPLE, str(tmp_path))
+    assert not [i for i in issues if i[0] == "ERROR"]
+    for suffix in ("_layout.svg", "_layout.dxf", "_3d.html", "_routing_input.json", "_nozzles.csv", "_check.md"):
+        assert (tmp_path / f"scrubber_unit{suffix}").exists()
+    dxf = (tmp_path / "scrubber_unit_layout.dxf").read_text()
+    assert dxf.rstrip().endswith("EOF")
+
+
+# ---------------------------------------------------------------- rules and optimiser
+def test_spacing_rule_and_exception():
+    lay = mini([
+        {"tag": "H-1", "type": "fired_heater", "pos": [5, 5], "L": 4, "W": 4, "H": 10},
+        {"tag": "V-1", "type": "vertical_vessel", "pos": [14, 5], "D": 2, "H": 4},
+        {"tag": "E-1", "type": "horizontal_vessel", "pos": [5, 9], "L": 4, "D": 1},
+    ], size=(40, 20))
+    lay.spacing = [{"a": "fired_heater", "b": "*", "min": 15, "except": ["E-1"]}]
+    msgs = [(lvl, who, m) for lvl, who, m in lay.check()]
+    assert any(lvl == "ERROR" and who == "H-1 / V-1" and "spacing" in m for lvl, who, m in msgs)
+    assert not any("E-1" in who and "spacing" in m for _, who, m in msgs)
+
+
+def test_stacking_only_on_structure():
+    base = {"type": "horizontal_vessel", "L": 4, "D": 1.5}
+    lay = mini([{"tag": "V-1", "pos": [5, 5], "cl_el": 1.0, **base},
+                {"tag": "E-1", "pos": [5, 5], "cl_el": 6.0, "on_structure": True, **base}])
+    assert not [i for i in lay.check() if "clash" in i[2]]
+    lay2 = mini([{"tag": "V-1", "pos": [5, 5], "cl_el": 1.0, **base},
+                 {"tag": "E-1", "pos": [5, 5], "cl_el": 6.0, **base}])
+    assert [i for i in lay2.check() if "clash" in i[2]]
+
+
+def test_bundle_pull_area_blocks():
+    lay = mini([
+        {"tag": "E-1", "type": "horizontal_vessel", "pos": [6, 5], "L": 4, "D": 1, "pull": "E",
+         "clearance": 0},
+        {"tag": "P-1", "type": "pump", "pos": [10, 5], "L": 1, "W": 0.5, "clearance": 0},
+    ])
+    assert any("pull area" in m for _, _, m in lay.check())
+
+
+def test_optimise_lowers_cost_and_keeps_followers():
+    eq = [
+        {"tag": "T-1", "type": "tank", "pos": [3, 5], "D": 2, "H": 3,
+         "nozzles": [{"id": "N1", "face": "shell", "angle": 90, "elev": 0.3}]},
+        {"tag": "P-1A", "type": "pump", "pos": [17, 2], "movable": True, "L": 1.2, "W": 0.5,
+         "nozzles": [{"id": "S", "face": "W", "elev": 0.3}]},
+        {"tag": "P-1B", "type": "pump", "L": 1.2, "W": 0.5, "follow": {"tag": "P-1A", "offset": [0, 1.5]},
+         "nozzles": [{"id": "S", "face": "W", "elev": 0.3}]},
+    ]
+    lay = mini(eq, connections=[{"line": '4"-P-00001-A1', "from": "T-1.N1", "to": "P-1A.S"},
+                                {"line": '4"-P-00002-A1', "from": "T-1.N1", "to": "P-1B.S"}])
+    lay.auto_place()
+    before = lay.pipe_cost()[0]
+    res = lay.optimize(iters=3000, seed=1)
+    assert res["best_cost"] < before
+    a, b = lay.by_tag["P-1A"].pos, lay.by_tag["P-1B"].pos
+    assert (round(b[0] - a[0], 3), round(b[1] - a[1], 3)) == (0, 1.5)
+    assert not [i for i in lay.check() if i[0] == "ERROR"]
+

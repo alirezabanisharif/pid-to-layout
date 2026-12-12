@@ -1,0 +1,642 @@
+"""
+pid2layout.layout.core - equipment layout model for process plants.
+
+Coordinates: plant metres. E = x (east), N = y (north), EL = z (up).
+Vertical cylinders: nozzle orientation angle measured clockwise from plant
+North (vessel orientation-drawing convention). Rectangular items: `rot` in
+degrees counter-clockwise, 0 = length along East-West.
+"""
+import math
+import random
+import re
+
+import yaml
+
+CYL_TYPES = {"vertical_vessel", "scrubber", "column", "tank", "cyclone", "stack", "silo"}
+RECT_TYPES = {"pump", "fan", "box", "skid", "panel", "rack", "horizontal_vessel", "heat_exchanger",
+              "building", "fired_heater", "compressor", "road"}
+
+DEFAULT_CLEARANCE = {  # metres of free access around the footprint
+    "pump": 1.0, "fan": 1.0, "scrubber": 1.0, "column": 1.0, "vertical_vessel": 1.0,
+    "tank": 0.8, "cyclone": 0.8, "stack": 0.5, "silo": 1.0, "box": 0.8, "skid": 1.0,
+    "panel": 1.0, "rack": 0.0, "horizontal_vessel": 1.0, "heat_exchanger": 1.0, "building": 0.0,
+    "fired_heater": 3.0, "compressor": 2.0, "road": 0.0,
+}
+OPEN_TYPES = ("rack", "road")   # may only not be overlapped; no access-zone rules
+
+# pipe cost factor per piping class (multiplies size [in] x length [m]); override in YAML
+DEFAULT_CLASS_FACTOR = {"A1": 1.0, "B1": 1.5, "C1": 2.5, "H1": 3.0, "R1": 4.0}
+
+
+# ---------------------------------------------------------------- geometry
+def rot2(u, v, deg):
+    a = math.radians(deg)
+    return (u * math.cos(a) - v * math.sin(a), u * math.sin(a) + v * math.cos(a))
+
+
+def circle_poly(cx, cy, r, n=24):
+    return [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+
+def rect_poly(cx, cy, L, W, deg):
+    pts = [(-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, W / 2), (-L / 2, W / 2)]
+    return [(cx + p[0], cy + p[1]) for p in (rot2(u, v, deg) for u, v in pts)]
+
+
+def _axes(poly):
+    out = []
+    for i in range(len(poly)):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % len(poly)]
+        nx, ny = -(y2 - y1), x2 - x1
+        n = math.hypot(nx, ny) or 1.0
+        out.append((nx / n, ny / n))
+    return out
+
+
+def polys_overlap(a, b, tol=1e-6):
+    """Separating-axis test for convex polygons. Touching counts as no overlap."""
+    for ax, ay in _axes(a) + _axes(b):
+        pa = [x * ax + y * ay for x, y in a]
+        pb = [x * ax + y * ay for x, y in b]
+        if max(pa) <= min(pb) + tol or max(pb) <= min(pa) + tol:
+            return False
+    return True
+
+
+def _inches(txt):
+    """'10' -> 10.0, '1 1/2' -> 1.5, '3/4' -> 0.75"""
+    tot = 0.0
+    for part in str(txt).strip().split():
+        if "/" in part:
+            n, d = part.split("/")
+            tot += float(n) / float(d)
+        else:
+            tot += float(part)
+    return tot
+
+
+def _dn_to_in(dn):
+    v = float(str(dn).upper().replace("DN", ""))
+    return v / 25.0
+
+
+def _seg_dist(p, a, b):
+    ax, ay = a
+    dx, dy = b[0] - ax, b[1] - ay
+    L2 = dx * dx + dy * dy
+    t = 0.0 if L2 == 0 else max(0.0, min(1.0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / L2))
+    return math.hypot(p[0] - ax - t * dx, p[1] - ay - t * dy)
+
+
+def poly_distance(a, b):
+    """Edge-to-edge distance between two convex polygons (0 if they overlap)."""
+    if polys_overlap(a, b):
+        return 0.0
+    best = float("inf")
+    for P, Q in ((a, b), (b, a)):
+        for p in P:
+            for i in range(len(Q)):
+                best = min(best, _seg_dist(p, Q[i], Q[(i + 1) % len(Q)]))
+    return best
+
+
+def _bbox(poly):
+    xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def bbox_gap(a, b):
+    ax0, ay0, ax1, ay1 = _bbox(a)
+    bx0, by0, bx1, by1 = _bbox(b)
+    dx = max(0.0, max(ax0, bx0) - min(ax1, bx1))
+    dy = max(0.0, max(ay0, by0) - min(ay1, by1))
+    return math.hypot(dx, dy)
+
+
+def point_in_poly(pt, poly):
+    x, y = pt
+    inside = False
+    for i in range(len(poly)):
+        x1, y1 = poly[i]
+        x2, y2 = poly[i - 1]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            inside = not inside
+    return inside
+
+
+# ---------------------------------------------------------------- model
+class Equipment:
+    def __init__(self, d, defaults):
+        self.raw = d
+        self.tag = d["tag"]
+        self.name = d.get("name", "")
+        self.type = d.get("type", "box")
+        if self.type not in CYL_TYPES | RECT_TYPES:
+            raise ValueError(f"{self.tag}: unknown type '{self.type}'")
+        self.pos = d.get("pos")            # [E, N] or None -> auto-placed
+        # fixed: kept where it is by auto_place() and optimize(); 'movable: true' lets the
+        # optimizer move an item that has a starting position
+        self.fixed = self.pos is not None and not d.get("movable", False)
+        # follow: {tag: P-402A, offset: [0, 2.5]} - moves with its leader (spares,
+        # items on the same structure); placed by the leader, never on its own
+        self.follow = d.get("follow")
+        if self.follow:
+            self.fixed = False
+        self.rot = float(d.get("rot", 0))
+        self.clearance = float(d.get("clearance", DEFAULT_CLEARANCE.get(self.type, defaults.get("clearance", 1.0))))
+        self.base_el = float(d.get("base_el", 0.0))
+        self.cone = 0.0
+        if self.is_cyl:
+            self.D = float(d["D"])
+            self.H = float(d.get("H", 3.0))      # cylindrical shell height
+            self.cone = float(d.get("cone", 0.0))  # cyclone / hopper cone height (below shell)
+            self.d_out = float(d.get("d_out", 0.25 * self.D))
+            self.L, self.W = self.D, self.D
+        elif self.type == "horizontal_vessel":
+            self.D = float(d["D"])
+            self.L, self.W, self.H = float(d["L"]), self.D, self.D
+            if "cl_el" in d:
+                self.base_el = float(d["cl_el"]) - self.D / 2
+        else:
+            self.L, self.W = float(d["L"]), float(d["W"])
+            self.H = float(d.get("H", 1.0))
+        self.tiers = [float(t) for t in d.get("tiers", [])]   # rack levels (TOS)
+        self.on_structure = bool(d.get("on_structure", False))
+        # tube-bundle pull area: 'pull: W' (or E) = local end of the channel; length = L
+        self.pull = d.get("pull")
+        self.pull_len = float(d.get("pull_length", self.L if not self.is_cyl else 0))
+        self.bay = float(d.get("bay", 6.0))
+        self.nozzles = d.get("nozzles", [])
+
+    @property
+    def is_cyl(self):
+        return self.type in CYL_TYPES
+
+    @property
+    def top_el(self):
+        if self.type == "rack":
+            return max(self.tiers) if self.tiers else self.base_el + self.H
+        return self.base_el + self.cone + self.H
+
+    def footprint(self, pos=None, grow=0.0):
+        e, n = pos or self.pos
+        if self.is_cyl:
+            return circle_poly(e, n, self.D / 2 + grow)
+        return rect_poly(e, n, self.L + 2 * grow, self.W + 2 * grow, self.rot)
+
+    def keep_clear(self, pos=None):
+        """Areas that must stay free at grade (tube-bundle pull area)."""
+        if not self.pull or self.is_cyl:
+            return []
+        e, n = pos or self.pos
+        s = -1 if self.pull.upper() == "W" else 1
+        u = s * (self.L / 2 + self.pull_len / 2)
+        gu, gv = rot2(u, 0, self.rot)
+        return [rect_poly(e + gu, n + gv, self.pull_len, self.W, self.rot)]
+
+    def bbox_size(self):
+        p = self.footprint((0, 0))
+        xs, ys = [q[0] for q in p], [q[1] for q in p]
+        return max(xs) - min(xs), max(ys) - min(ys)
+
+    # ------------------------------------------------------------ nozzles
+    def nozzle_list(self):
+        """Global nozzle coordinates and outward direction vectors."""
+        e0, n0 = self.pos
+        out = []
+        for nz in self.nozzles:
+            proj = float(nz.get("proj", 0.15 if self.is_cyl else 0.10))
+            face = nz.get("face", "shell" if self.is_cyl else "E")
+            if "xyz" in nz:  # explicit override (local, relative to item origin)
+                u, v, z = nz["xyz"]
+                du, dv, dz = nz.get("dir", [0, 0, 1])
+                gu, gv = rot2(u, v, 0 if self.is_cyl else self.rot)
+                gd = rot2(du, dv, 0 if self.is_cyl else self.rot)
+                x, y, zz, d = e0 + gu, n0 + gv, self.base_el + z, (gd[0], gd[1], dz)
+            elif self.is_cyl:
+                r = self.D / 2
+                if face == "shell":
+                    a = math.radians(float(nz.get("angle", 0)))
+                    dx, dy = math.sin(a), math.cos(a)
+                    z = self.base_el + float(nz.get("elev", self.cone + self.H / 2))
+                    x, y, zz, d = e0 + (r + proj) * dx, n0 + (r + proj) * dy, z, (dx, dy, 0.0)
+                elif face == "top":
+                    off = float(nz.get("offset", 0))
+                    a = math.radians(float(nz.get("angle", 0)))
+                    x, y = e0 + off * math.sin(a), n0 + off * math.cos(a)
+                    zz, d = self.top_el + proj, (0.0, 0.0, 1.0)
+                elif face == "bottom":
+                    x, y, zz, d = e0, n0, self.base_el - proj, (0.0, 0.0, -1.0)
+                else:
+                    raise ValueError(f"{self.tag}.{nz['id']}: face '{face}' not valid for cylinder")
+            else:
+                L, W = self.L, self.W
+                off = float(nz.get("offset", 0))
+                elev = float(nz.get("elev", self.H / 2))
+                local = {
+                    "E": ((L / 2 + proj, off), (1, 0)), "W": ((-L / 2 - proj, off), (-1, 0)),
+                    "N": ((off, W / 2 + proj), (0, 1)), "S": ((off, -W / 2 - proj), (0, -1)),
+                }
+                if face in local:
+                    (u, v), (du, dv) = local[face]
+                    gu, gv = rot2(u, v, self.rot)
+                    gd = rot2(du, dv, self.rot)
+                    x, y, zz, d = e0 + gu, n0 + gv, self.base_el + elev, (gd[0], gd[1], 0.0)
+                elif face in ("top", "bottom"):
+                    u, v = nz.get("at", [off, 0])
+                    gu, gv = rot2(u, v, self.rot)
+                    zz = self.base_el + self.H + proj if face == "top" else self.base_el - proj
+                    x, y, d = e0 + gu, n0 + gv, (0.0, 0.0, 1.0 if face == "top" else -1.0)
+                else:
+                    raise ValueError(f"{self.tag}.{nz['id']}: face '{face}' not valid")
+            out.append({
+                "equipment": self.tag, "id": nz["id"], "size": nz.get("size", ""),
+                "service": nz.get("service", ""), "rating": nz.get("rating", ""),
+                "E": round(x, 3), "N": round(y, 3), "EL": round(zz, 3),
+                "dir": [round(c, 3) for c in d],
+            })
+        return out
+
+
+class Layout:
+    def __init__(self, data):
+        self.data = data
+        self.project = data.get("project", {})
+        plot = data.get("plot", {})
+        self.origin = plot.get("origin", [0, 0])
+        self.size = plot.get("size", [30, 20])
+        g = plot.get("grid", {})
+        self.grid_x = g.get("x", [self.origin[0], self.origin[0] + self.size[0]])
+        self.grid_y = g.get("y", [self.origin[1], self.origin[1] + self.size[1]])
+        self.step = float(plot.get("placement_step", 0.5))
+        defaults = data.get("defaults", {})
+        self.items = [Equipment(d, defaults) for d in data["equipment"]]
+        self.by_tag = {i.tag: i for i in self.items}
+        self.connections = data.get("connections", [])
+        self.spacing = data.get("spacing", [])
+        self.class_factor = {**DEFAULT_CLASS_FACTOR, **data.get("class_factor", {})}
+        for c in self.connections:
+            c["_w"] = self.line_weight(c)
+        self._nzc = {}
+        self.opt_result = None
+        self.log = []
+
+    @classmethod
+    def load(cls, path):
+        with open(path, encoding="utf-8") as f:
+            return cls(yaml.safe_load(f))
+
+    def plot_poly(self):
+        e0, n0 = self.origin
+        w, h = self.size
+        return [(e0, n0), (e0 + w, n0), (e0 + w, n0 + h), (e0, n0 + h)]
+
+    # ------------------------------------------------------------ rules
+    @staticmethod
+    def z_separated(a, b):
+        """True if one item stands on a structure ('on_structure: true') entirely
+        above the other, so their footprints may overlap in plan. A skirt or
+        legs (base_el > 0 without on_structure) still occupy the ground."""
+        return (a.on_structure and a.base_el >= b.top_el - 1e-6) or \
+               (b.on_structure and b.base_el >= a.top_el - 1e-6)
+
+    @staticmethod
+    def _sel(item, sel):
+        return sel == "*" or sel == item.type or sel == item.tag or sel in item.raw.get("groups", [])
+
+    def spacing_required(self, a, b):
+        """Largest minimum edge-to-edge distance any spacing rule asks between a and b."""
+        need = 0.0
+        for r in self.spacing:
+            ex = set(r.get("except", []))
+            if a.tag in ex or b.tag in ex:
+                continue
+            if (self._sel(a, r["a"]) and self._sel(b, r["b"])) or \
+                    (self._sel(b, r["a"]) and self._sel(a, r["b"])):
+                need = max(need, float(r["min"]))
+        return need
+
+    def _pair_ok(self, a, fa, b, fb):
+        """Clash, access-zone and spacing test between item a (footprint fa) and b."""
+        need = self.spacing_required(a, b)
+        if need > 0 and bbox_gap(fa, fb) < need and poly_distance(fa, fb) < need - 1e-6:
+            return False
+        if self.z_separated(a, b):
+            return True
+        if a.type in OPEN_TYPES or b.type in OPEN_TYPES:
+            return not polys_overlap(fa, fb)
+        ga = a.footprint(a.pos, a.clearance) if a.clearance else fa
+        gb = b.footprint(b.pos, b.clearance) if b.clearance else fb
+        if polys_overlap(fa, gb) or polys_overlap(ga, fb):
+            return False
+        return not (any(polys_overlap(z, fb) for z in a.keep_clear()) or
+                    any(polys_overlap(z, fa) for z in b.keep_clear()))
+
+    def _in_plot(self, fp):
+        e0, n0 = self.origin
+        w, h = self.size
+        return all(e0 - 1e-6 <= x <= e0 + w + 1e-6 and n0 - 1e-6 <= y <= n0 + h + 1e-6 for x, y in fp)
+
+    def followers(self, item):
+        return [i for i in self.items if i.follow and i.follow["tag"] == item.tag]
+
+    def _sync(self, leader):
+        for f in self.followers(leader):
+            off = f.follow.get("offset", [0, 0])
+            f.pos = [round(leader.pos[0] + off[0], 3), round(leader.pos[1] + off[1], 3)]
+
+    def _placement_ok(self, item, pos, placed):
+        fol = self.followers(item)
+        if fol:
+            keep = [(f, f.pos) for f in fol]
+            old = item.pos
+            item.pos = list(pos)
+            self._sync(item)
+            try:
+                group = set([item] + fol)
+                for f in fol:
+                    if not self._single_ok(f, f.pos, [o for o in placed if o not in group]):
+                        return False
+                return self._single_ok(item, pos, [o for o in placed if o not in fol])
+            finally:
+                item.pos = old
+                for f, fp_ in keep:
+                    f.pos = fp_
+        return self._single_ok(item, pos, placed)
+
+    def _single_ok(self, item, pos, placed):
+        zone = item.raw.get("zone")
+        if zone and not (zone[0] <= pos[0] <= zone[2] and zone[1] <= pos[1] <= zone[3]):
+            return False
+        keep = item.pos
+        item.pos = list(pos)
+        try:
+            fp = item.footprint()
+            if not self._in_plot(fp) or not all(self._in_plot(z) for z in item.keep_clear()):
+                return False
+            for o in placed:
+                if o is item or o.pos is None:
+                    continue
+                if not self._pair_ok(item, fp, o, o.footprint()):
+                    return False
+            return True
+        finally:
+            item.pos = keep
+
+    def check(self):
+        issues = []
+        for it in self.items:
+            if not self._in_plot(it.footprint()):
+                issues.append(("ERROR", it.tag, "footprint outside plot limits"))
+        for i, a in enumerate(self.items):
+            for b in self.items[i + 1:]:
+                fa, fb = a.footprint(), b.footprint()
+                need = self.spacing_required(a, b)
+                if need > 0:
+                    dist = poly_distance(fa, fb)
+                    if dist < need - 1e-6:
+                        issues.append(("ERROR", f"{a.tag} / {b.tag}",
+                                       f"spacing {dist:.1f} m < required {need:.1f} m"))
+                if self.z_separated(a, b):
+                    continue
+                if polys_overlap(fa, fb):
+                    issues.append(("ERROR", f"{a.tag} / {b.tag}", "footprints overlap (clash)"))
+                    continue
+                if a.type in OPEN_TYPES or b.type in OPEN_TYPES:
+                    continue
+                for x, y_, fy in ((a, b, fb), (b, a, fa)):
+                    if any(polys_overlap(z, fy) for z in x.keep_clear()):
+                        issues.append(("ERROR", f"{x.tag} / {y_.tag}",
+                                       f"{y_.tag} inside the tube-bundle pull area of {x.tag}"))
+                if polys_overlap(a.footprint(grow=a.clearance), fb):
+                    issues.append(("WARN", f"{a.tag} / {b.tag}",
+                                   f"{b.tag} inside {a.tag} access zone ({a.clearance:.1f} m)"))
+                elif polys_overlap(b.footprint(grow=b.clearance), fa):
+                    issues.append(("WARN", f"{b.tag} / {a.tag}",
+                                   f"{a.tag} inside {b.tag} access zone ({b.clearance:.1f} m)"))
+        # nozzle end inside another item's footprint -> nozzle blocked
+        for it in self.items:
+            for nz in it.nozzle_list():
+                for o in self.items:
+                    if o is it or o.type in OPEN_TYPES:
+                        continue
+                    if point_in_poly((nz["E"], nz["N"]), o.footprint()) and o.base_el <= nz["EL"] <= o.top_el:
+                        issues.append(("ERROR", f"{it.tag}.{nz['id']}", f"nozzle blocked by {o.tag}"))
+        # connections refer to existing nozzles
+        nzmap = self.nozzle_map()
+        for c in self.connections:
+            for end in (c["from"], c["to"]):
+                if end not in nzmap:
+                    issues.append(("ERROR", end, "connection end not found (TAG.NOZZLE)"))
+        return issues
+
+    # ------------------------------------------------------------ piping cost
+    def line_weight(self, c):
+        """Cost weight per metre of a connection: size [in] x class factor
+        (x 1.15 if insulated). Size and class come from the line tag
+        (6"-P-00101-B1-H) or from 'size' / 'class' keys."""
+        size, cls, ins = None, c.get("class"), c.get("insulation")
+        m = re.match(r'^(\d+(?:\s\d/\d)?|\d/\d)"-[A-Z]+-\d+-([A-Z0-9]+)(?:-([A-Z]+))?$', c.get("line", ""))
+        if m:
+            size = _inches(m.group(1))
+            cls = cls or m.group(2)
+            ins = ins or m.group(3)
+        if c.get("size"):
+            size = _inches(str(c["size"]).replace("DN", "").rstrip('"')) if '"' in str(c["size"]) \
+                else _dn_to_in(c["size"])
+        size = size or 2.0
+        f = self.class_factor.get(cls, 1.0)
+        return size * f * (1.15 if ins and ins not in ("N",) else 1.0)
+
+    def _nz_xyz(self, key):
+        tag, nid = key.split(".", 1)
+        it = self.by_tag[tag]
+        cache = self._nzc.get(tag)
+        if cache is None or cache[0] != tuple(it.pos):
+            cache = (tuple(it.pos), {n["id"]: (n["E"], n["N"], n["EL"]) for n in it.nozzle_list()})
+            self._nzc[tag] = cache
+        return cache[1][nid]
+
+    def pipe_cost(self):
+        """(weighted cost, total length m) of all connections, Manhattan estimate."""
+        cost = length = 0.0
+        for c in self.connections:
+            a, b = self._nz_xyz(c["from"]), self._nz_xyz(c["to"])
+            L = abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2])
+            length += L
+            cost += L * c["_w"]
+        return cost, length
+
+    def optimize(self, iters=30000, seed=7, step=None):
+        """Simulated annealing on the positions of the movable items: minimise the
+        weighted piping cost while keeping every placement rule (plot, zones,
+        clashes, access zones, spacing). Items with a fixed position stay put."""
+        mov = [i for i in self.items if not i.fixed and not i.follow]
+        if not mov:
+            return None
+        st = step or self.step
+        rng = random.Random(seed)
+        cur, _ = self.pipe_cost()
+        start = cur
+        best, best_pos = cur, {i.tag: list(i.pos) for i in mov}
+        T0 = max(cur * 0.01, 1.0)
+        snap = lambda v: round(round(v / st) * st, 3)
+        for k in range(iters):
+            frac = k / iters
+            T = T0 * (1 - frac) ** 2 + 1e-6
+            it = rng.choice(mov)
+            old = list(it.pos)
+            if rng.random() < 0.12:            # swap with a movable item of the same type
+                mates = [m for m in mov if m is not it and m.type == it.type]
+                if not mates:
+                    continue
+                o = rng.choice(mates)
+                o_old = list(o.pos)
+                it.pos, o.pos = o_old, old
+                self._sync(it)
+                self._sync(o)
+                ok = self._placement_ok(it, it.pos, self.items) and \
+                    self._placement_ok(o, o.pos, self.items)
+                if ok:
+                    new, _ = self.pipe_cost()
+                if not ok or not (new <= cur or rng.random() < math.exp(-(new - cur) / T)):
+                    it.pos, o.pos = old, o_old
+                    self._sync(it)
+                    self._sync(o)
+                    continue
+                cur = new
+            else:
+                r = max(st, 8.0 * (1 - frac))
+                cand = [snap(old[0] + rng.uniform(-r, r)), snap(old[1] + rng.uniform(-r, r))]
+                if not self._placement_ok(it, cand, self.items):
+                    continue
+                it.pos = cand
+                self._sync(it)
+                new, _ = self.pipe_cost()
+                if new <= cur or rng.random() < math.exp(-(new - cur) / T):
+                    cur = new
+                else:
+                    it.pos = old
+                    self._sync(it)
+                    continue
+            if cur < best - 1e-9:
+                best, best_pos = cur, {i.tag: list(i.pos) for i in mov}
+        for i in mov:
+            i.pos = best_pos[i.tag]
+            self._sync(i)
+        _, length = self.pipe_cost()
+        self.opt_result = {"start_cost": round(start, 1), "best_cost": round(best, 1),
+                           "saving_pct": round(100 * (start - best) / start, 1) if start else 0.0,
+                           "length_m": round(length, 1), "iterations": iters, "seed": seed}
+        self.log.append(f"optimised {len(mov)} items: weighted piping cost {start:.0f} -> "
+                        f"{best:.0f} ({self.opt_result['saving_pct']:.1f} % lower), "
+                        f"total length {length:.0f} m")
+        return self.opt_result
+
+    # ------------------------------------------------------------ auto placement
+    def _anchor_points(self, item):
+        """Positions of already-placed items connected to `item` (for scoring)."""
+        pts = []
+        for c in self.connections:
+            ends = [c["from"].split(".")[0], c["to"].split(".")[0]]
+            if item.tag in ends:
+                other = ends[1] if ends[0] == item.tag else ends[0]
+                o = self.by_tag.get(other)
+                if o is not None and o.pos is not None:
+                    pts.append(o.pos)
+        if item.raw.get("near"):
+            o = self.by_tag[item.raw["near"]]
+            if o.pos is not None:
+                pts.append(o.pos)
+                pts.append(o.pos)  # double weight
+        return pts
+
+    def auto_place(self):
+        for i in self.items:                      # leaders that already have a position
+            if i.pos is not None and not i.follow:
+                self._sync(i)
+        placed = [i for i in self.items if i.pos is not None]
+        todo = [i for i in self.items if i.pos is None and not i.follow]
+        e0, n0 = self.origin
+        w, h = self.size
+        while todo:
+            # place first the item with the strongest ties to what is already placed
+            todo.sort(key=lambda i: -len(self._anchor_points(i)))
+            it = todo.pop(0)
+            bw, bh = it.bbox_size()
+            anchors = self._anchor_points(it)
+            if not anchors:  # 2-hop: go near whatever its (unplaced) neighbours connect to
+                for c in self.connections:
+                    ends = [c["from"].split(".")[0], c["to"].split(".")[0]]
+                    if it.tag in ends:
+                        nb = self.by_tag.get(ends[1] if ends[0] == it.tag else ends[0])
+                        if nb is not None:
+                            anchors += self._anchor_points(nb)
+            zone = it.raw.get("zone")  # [Emin, Nmin, Emax, Nmax] allowed area for the centre
+            best, best_s = None, None
+            st = self.step
+            ne, nn = int(w / st) + 1, int(h / st) + 1
+            for i in range(ne):
+                for j in range(nn):
+                    p = (e0 + i * st, n0 + j * st)
+                    if p[0] - bw / 2 < e0 or p[0] + bw / 2 > e0 + w or p[1] - bh / 2 < n0 or p[1] + bh / 2 > n0 + h:
+                        continue
+                    if zone and not (zone[0] <= p[0] <= zone[2] and zone[1] <= p[1] <= zone[3]):
+                        continue
+                    if anchors:
+                        s = sum(abs(p[0] - a[0]) + abs(p[1] - a[1]) for a in anchors)
+                    else:
+                        s = (p[0] - e0) + 0.5 * (p[1] - n0)
+                    if best_s is not None and s >= best_s:
+                        continue
+                    if self._placement_ok(it, p, placed):
+                        best, best_s = p, s
+            if best is None:
+                raise RuntimeError(f"auto_place: no free position for {it.tag}")
+            it.pos = [round(best[0], 3), round(best[1], 3)]
+            placed.append(it)
+            self._sync(it)
+            placed += self.followers(it)
+            self.log.append(f"auto-placed {it.tag} at E {it.pos[0]:.3f} N {it.pos[1]:.3f}")
+
+    # ------------------------------------------------------------ outputs
+    def nozzle_map(self):
+        m = {}
+        for it in self.items:
+            for nz in it.nozzle_list():
+                m[f"{it.tag}.{nz['id']}"] = nz
+        return m
+
+    def connection_table(self):
+        nzmap = self.nozzle_map()
+        rows = []
+        for c in self.connections:
+            a, b = nzmap.get(c["from"]), nzmap.get(c["to"])
+            if not a or not b:
+                continue
+            manh = abs(a["E"] - b["E"]) + abs(a["N"] - b["N"]) + abs(a["EL"] - b["EL"])
+            rows.append({"line": c.get("line", ""), "from": c["from"], "to": c["to"],
+                         "size": c.get("size", a["size"]), "service": c.get("service", ""),
+                         "est_length_m": round(manh, 1)})
+        return rows
+
+    def routing_input(self):
+        """Everything the next step (pipe routing) needs."""
+        return {
+            "project": self.project,
+            "units": "m; E=x east, N=y north, EL=z up",
+            "plot": {"origin": self.origin, "size": self.size},
+            "equipment": [{
+                "tag": i.tag, "name": i.name, "type": i.type, "pos": i.pos, "rot": i.rot,
+                "base_el": i.base_el, "top_el": round(i.top_el, 3),
+                "footprint": [[round(x, 3), round(y, 3)] for x, y in i.footprint()],
+                "clearance": i.clearance,
+                "access": [[round(x, 3), round(y, 3)] for x, y in i.footprint(grow=i.clearance)],
+                "keep_clear": [[[round(x, 3), round(y, 3)] for x, y in z] for z in i.keep_clear()],
+                "on_structure": i.on_structure,
+                **({"tiers": i.tiers, "L": i.L, "W": i.W, "bay": i.bay} if i.type == "rack" else {}),
+            } for i in self.items],
+            "nozzles": [nz for i in self.items for nz in i.nozzle_list()],
+            "connections": self.connection_table(),
+        }

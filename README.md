@@ -9,7 +9,7 @@
 
 ![Methanol unit 400: optimised plot plan and elevation](examples/output/methanol_unit_400_layout.png)
 
-*Methanol synthesis unit (reformer, synthesis loop, refining): 16 items placed by the optimiser, 22 % lower weighted piping cost than the first-fit placement, spacing per GAP.2.5.2, zero rule violations. Input: [examples/methanol_unit_400.yaml](examples/methanol_unit_400.yaml).*
+*Methanol synthesis unit (reformer, synthesis loop, refining): 16 items placed by the optimiser, 27 % lower weighted piping cost than the first-fit placement, spacing per GAP.2.5.2, zero rule violations. Input: [examples/methanol_unit_400.yaml](examples/methanol_unit_400.yaml).*
 
 ## Where it fits
 
@@ -53,14 +53,17 @@ The tool first asks for the plot (when run in a terminal; otherwise it uses the 
 
 | answer | meaning |
 |---|---|
-| *(Enter)* | the plot in the input file |
+| *(Enter)* | the plot in the input file; if it has none, the tool chooses one (see below) |
+| `auto` | let the tool choose the plot |
 | `86x62` | a rectangle, E x N in metres |
 | `0,0 100,0 100,55 80,78 0,78` | an irregular plot: corner points in metres |
 | `site.dxf` | the **site drawing**: the plot outline and what is already there are read from the DXF |
 
-The same from the command line: `--plot 86x62`, `--plot "0,0 100,0 ..."` or `--site site.dxf [--site-layer PERCEEL] [--site-units mm]`.
+The same from the command line: `--plot 86x62`, `--plot auto`, `--plot "0,0 100,0 ..."` or `--site site.dxf [--site-layer PERCEEL] [--site-units mm]`.
 
 **Site drawing (DXF).** Draw the site boundary as a closed polyline (or lines that close). The boundary is the closed outline on `--site-layer`, else on a layer named like SITE, PLOT, BOUNDARY, PERCEEL, GRENS or KADAST, else the largest closed outline. Closed outlines inside it on layers named like EXIST, BUILD, KEEP, ROAD, WEG, GEBOUW or OBST are **keep-out areas**: no equipment, access zone or tube-bundle pull area goes on them. Units come from the DXF header. Besides the usual outputs you get `*_layout_on_site.dxf`: the plan in the site drawing's own coordinates and units, ready to insert at 0,0 on that drawing.
+
+**No plot size?** If the input has no plot and none is given, the tool finds the smallest rectangle in which everything fits with all rules met and adds 10 % room on each side (for example *"Plot chosen: 95 x 52 m (smallest that fits: 86 x 47 m, +10 % room on each side)"*). Add more for roads, laydown and future equipment if needed.
 
 **Too small?** If the equipment does not fit, the tool says so and searches for the smallest rectangle in which everything fits with all rules met (same proportions, then each side trimmed), for example *"The smallest plot in which everything fits with all rules met is 83 x 53 m; the plot must be at least that."* In a terminal it offers to make the layout on that plot; otherwise it writes the answer to `*_check.md` and draws nothing. `--min-plot` reports the smallest plot even when the layout fits.
 

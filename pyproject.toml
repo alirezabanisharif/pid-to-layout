@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pid2layout"
-version = "0.4.0"
+version = "0.5.0"
 description = "P&ID-driven equipment layout: optimised plot plan, elevation, DXF and 3D equipment view"
 readme = "README.md"
 license = {text = "MIT"}

@@ -123,9 +123,9 @@ equipment:
   name: Main pipe rack
   type: rack
   pos:
-  - 59
+  - 59.5
   - 27
-  L: 54.0
+  L: 53.0
   W: 6
   bay: 6
   tiers:
@@ -135,7 +135,7 @@ equipment:
   name: Steam reformer
   type: fired_heater
   pos:
-  - 9
+  - 10
   - 30
   L: 14
   W: 24
@@ -188,7 +188,7 @@ equipment:
     service: Syngas out
     face: E
   pos:
-  - 24.0
+  - 25.0
   - 30.0
 - tag: V-401
   name: Condensate KO drum
@@ -221,7 +221,7 @@ equipment:
     angle: 90
     elev: 2.0
   pos:
-  - 48.5
+  - 39.5
   - 34.0
 - tag: E-402
   name: Feed/effluent exchanger
@@ -258,7 +258,7 @@ equipment:
     face: W
   pos:
   - 54.5
-  - 42.0
+  - 37.0
 - tag: R-401
   name: Methanol converter
   type: vertical_vessel
@@ -279,7 +279,7 @@ equipment:
     face: bottom
   pos:
   - 58.5
-  - 50.0
+  - 44.5
 - tag: E-403
   name: Trim cooler
   type: horizontal_vessel
@@ -306,8 +306,8 @@ equipment:
     - 3.8
     - 0
   pos:
-  - 48.5
-  - 45.0
+  - 54.0
+  - 34.0
 - tag: V-402
   name: HP separator
   type: horizontal_vessel
@@ -340,8 +340,8 @@ equipment:
     - -0.8
     - 0
   pos:
-  - 57.0
-  - 37.0
+  - 65.0
+  - 34.0
 - tag: T-401
   name: Methanol column
   type: column
@@ -390,8 +390,8 @@ equipment:
     - 0
     - -1
   pos:
-  - 66.0
-  - 40.5
+  - 67.0
+  - 52.5
 - tag: E-405
   name: Column reboiler
   type: horizontal_vessel
@@ -419,8 +419,8 @@ equipment:
     - 2.0
     - 0
   pos:
-  - 66.5
-  - 35.5
+  - 68.0
+  - 47.5
 - tag: V-403
   name: Reflux drum (on structure)
   type: horizontal_vessel
@@ -446,8 +446,8 @@ equipment:
     - -1.0
     - 0
   pos:
-  - 71.5
-  - 47.0
+  - 76.5
+  - 52.5
 - tag: E-404
   name: Overhead condenser (on structure)
   type: horizontal_vessel
@@ -478,8 +478,8 @@ equipment:
     - 3.0
     - 0
   pos:
-  - 71.5
-  - 47.0
+  - 76.5
+  - 52.5
 - tag: P-402A
   name: Reflux pump A
   type: pump
@@ -499,8 +499,8 @@ equipment:
     - -0.5
     - 0
   pos:
-  - 71.5
-  - 42.5
+  - 76.5
+  - 46.0
 - tag: P-402B
   name: Reflux pump B
   type: pump
@@ -525,8 +525,8 @@ equipment:
     - -0.5
     - 0
   pos:
-  - 71.5
-  - 39.9
+  - 76.5
+  - 43.4
 - tag: P-403A
   name: Bottoms pump A
   type: pump
@@ -546,8 +546,8 @@ equipment:
     - -0.3
     - 0
   pos:
-  - 75.0
-  - 41.5
+  - 68.0
+  - 43.5
 - tag: P-403B
   name: Bottoms pump B
   type: pump
@@ -572,8 +572,8 @@ equipment:
     - -0.3
     - 0
   pos:
-  - 75.0
-  - 39.3
+  - 68.0
+  - 41.3
 - tag: K-401
   name: Make-up gas compressor
   type: compressor
@@ -597,7 +597,7 @@ equipment:
     - 2.5
     - 0
   pos:
-  - 51.0
+  - 52.0
   - 12.5
 - tag: K-402
   name: Recycle gas compressor
@@ -622,7 +622,7 @@ equipment:
     - 2.2
     - 0
   pos:
-  - 69.0
+  - 70.0
   - 12.5
 connections:
 - line: 12"-P-40104-R1

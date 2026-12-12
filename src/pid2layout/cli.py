@@ -3,6 +3,7 @@ import argparse
 import copy
 import csv
 import json
+import math
 import os
 import re
 import shutil
@@ -11,7 +12,8 @@ import sys
 
 import yaml
 
-from .layout.core import Layout, PlotTooSmall, minimum_plot, try_fit, with_plot
+from .layout.core import (Layout, PlotTooSmall, estimate_plot, has_plot, minimum_plot, try_fit,
+                          with_plot)
 from .layout.site import SiteError, load_site, parse_corners
 from .layout.render import Sheet, write_dxf, write_site_dxf, write_viewer
 
@@ -48,21 +50,29 @@ def _size_text(lay_or_size):
 
 def apply_plot(data, plot=None, site=None, site_layer=None, site_units=None):
     """Put the plot the user chose into the layout input.
-    plot: None/'ask' (prompt when interactive, else the YAML), 'WxH' in m, or corner points
-    'x,y x,y x,y ...' in m. site: path of a DXF with the site outline (and keep-out areas)."""
+    plot: None/'ask' (prompt when interactive, else the YAML), 'auto' (smallest plot that fits),
+    'WxH' in m, or corner points 'x,y x,y x,y ...' in m. site: path of a DXF with the site
+    outline (and keep-out areas). Returns the input with the plot, or AUTO when the tool must
+    choose the plot itself."""
     if site:
         b, ko, info = load_site(site, layer=site_layer, units=site_units)
         return with_plot(data, boundary=b, keep_out=ko, site=info)
+    if plot == "auto":
+        return AUTO
     if plot in (None, "", "ask"):
+        default = data if has_plot(data) else AUTO
         if not sys.stdin.isatty():
-            return data
-        cur = Layout(copy.deepcopy(data)).size
+            return default
+        hint = (f"{_size_text(Layout(copy.deepcopy(data)).size)} from the input file" if has_plot(data)
+                else "none given: the smallest plot that fits")
         while True:
             ans = input("Plot (site) size? Give E x N in metres (e.g. 86x62), corner points "
-                        "(e.g. 0,0 80,0 80,50 0,50), or a site drawing (.dxf) "
-                        f"[{_size_text(cur)} from the input file]: ").strip().strip('"')
+                        "(e.g. 0,0 80,0 80,50 0,50), a site drawing (.dxf) or 'auto' "
+                        f"[{hint}]: ").strip().strip('"')
             if not ans:
-                return data
+                return default
+            if ans.lower() == "auto":
+                return AUTO
             try:
                 if ans.lower().endswith(".dxf"):
                     lay_ = input("  Layer of the site boundary [auto]: ").strip() or None
@@ -78,6 +88,35 @@ def apply_plot(data, plot=None, site=None, site_layer=None, site_units=None):
         return with_plot(data, size=(w, h))
     pts = parse_corners(plot)
     return with_plot(data, boundary=pts)
+
+
+AUTO = "auto"
+AUTO_ROOM = 0.10     # room added to the smallest plot when the tool chooses the plot itself
+
+
+def _auto_plot(data, base, name, progress):
+    """No plot given: the smallest rectangle in which everything fits with all rules met."""
+    start = estimate_plot(data)
+    progress(f"No plot size given: finding the smallest plot that fits (first guess "
+             f"{_size_text(start)}) ...")
+    mn = minimum_plot(data, start=start, progress=progress, scale=False)
+    if not mn:
+        msg = ("No plot size given, and no plot up to 4 times the first guess works: "
+               "check the zones, spacing rules and fixed positions in the input.")
+        with open(base + "_check.md", "w", encoding="utf-8") as f:
+            f.write(f"# Layout check - {name}\n\n{msg}\n")
+        raise PlotTooSmall(msg)
+    W, H = math.ceil(mn[0] * (1 + AUTO_ROOM)), math.ceil(mn[1] * (1 + AUTO_ROOM))
+    d = with_plot(data, size=(W, H), scale=False)
+    ok, _, _ = try_fit(d)
+    if not ok:                      # rare: the larger plot places differently; keep the minimum
+        W, H = mn
+        d = with_plot(data, size=(W, H), scale=False)
+    progress(f"Plot chosen: {W} x {H} m (smallest that fits: {mn[0]} x {mn[1]} m, "
+             f"+{AUTO_ROOM * 100:.0f} % room on each side)")
+    d["plot"]["auto"] = True
+    d["plot"]["auto_min"] = list(mn)
+    return d
 
 
 def _too_small(data, base, name, reasons, progress):
@@ -115,8 +154,11 @@ def run_layout(path, out, name=None, optimize=False, iters=30000, seed=7, color=
     with open(path, encoding="utf-8") as f:
         data = yaml.safe_load(f)
     data = apply_plot(data, plot, site, site_layer, site_units)
-    use_color = ask_color(color, data)
-    use_lines = ask_lines(lines, data)
+    use_color = ask_color(color, data if data is not AUTO else {})
+    use_lines = ask_lines(lines, data if data is not AUTO else {})
+    if data is AUTO:
+        with open(path, encoding="utf-8") as f:
+            data = _auto_plot(yaml.safe_load(f), base, name, progress)
 
     ok, lay, reasons = try_fit(data)
     if not ok:
@@ -161,7 +203,7 @@ def run_layout(path, out, name=None, optimize=False, iters=30000, seed=7, color=
         if it.type in ("rack", "road") and not d.get("edge"):
             d["L"] = it.L
     pl = placed.setdefault("plot", {})
-    for k in ("override", "from"):
+    for k in ("override", "from", "auto", "auto_min"):
         pl.pop(k, None)
     if not lay.boundary:
         pl["origin"], pl["size"] = lay.origin, lay.size
@@ -183,6 +225,12 @@ def run_layout(path, out, name=None, optimize=False, iters=30000, seed=7, color=
                   ""]
     elif lay.boundary:
         lines += ["## Site", "", f"- outline from corner points, {_size_text(lay.size)} overall", ""]
+    elif lay.data.get("plot", {}).get("auto"):
+        mn = lay.data["plot"].get("auto_min", lay.size)
+        lines += ["## Plot", "", f"- {_size_text(lay.size)}: chosen by the tool because no plot size was given: "
+                  f"the smallest plot in which everything fits with all rules met is {_size_text(mn)}, "
+                  f"plus {AUTO_ROOM * 100:.0f} % room on each side. Add more for roads, laydown and future "
+                  "equipment if needed.", ""]
     else:
         lines += ["## Plot", "", f"- {_size_text(lay.size)}", ""]
     if smallest:
@@ -219,8 +267,8 @@ def main(argv=None):
     ap.add_argument("-o", "--out", default="out")
     ap.add_argument("--name")
     ap.add_argument("--plot", default="ask",
-                    help="plot: 'ask' (default, prompts when interactive), E x N in m ('86x62') "
-                         "or corner points in m ('0,0 80,0 80,50 0,50')")
+                    help="plot: 'ask' (default, prompts when interactive), 'auto' (smallest plot that "
+                         "fits), E x N in m ('86x62') or corner points in m ('0,0 80,0 80,50 0,50')")
     ap.add_argument("--site", help="site drawing (DXF) with the plot outline and keep-out areas")
     ap.add_argument("--site-layer", help="layer of the site boundary in the DXF (default: found automatically)")
     ap.add_argument("--site-units", choices=("mm", "cm", "m", "in", "ft"),

@@ -212,3 +212,18 @@ def test_edge_road_follows_the_plot():
     lay = Layout(with_plot(d, size=(40, 30)))
     rd = lay.by_tag["RD-9"]
     assert rd.L == 40 and rd.pos == [20.0, 2.0]
+
+
+def test_no_plot_size_tool_chooses_smallest_plus_room(tmp_path):
+    import yaml
+    d = _yaml()
+    d.pop("plot")
+    src = tmp_path / "noplot.yaml"
+    src.write_text(yaml.safe_dump(d, sort_keys=False))
+    lay, issues, _ = run_layout(str(src), str(tmp_path / "out"), color="no", lines="no", progress=lambda m: None)
+    assert not [i for i in issues if i[0] in ("ERROR", "WARN")]
+    mn = lay.data["plot"]["auto_min"]
+    assert lay.size[0] >= mn[0] and lay.size[1] >= mn[1]
+    assert "chosen by the tool" in (tmp_path / "out" / "noplot_check.md").read_text()
+    for it in lay.items:            # access zones on the plot, nothing over a road
+        assert lay._access_in_plot(it), it.tag

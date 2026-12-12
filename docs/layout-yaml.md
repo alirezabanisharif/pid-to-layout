@@ -148,3 +148,11 @@ plot:
 `edge: S|N|E|W` keeps the road on that edge when the plot size changes. On a site outline
 (`boundary` or `--site`) such roads are left out: draw the roads on the site DXF instead
 (layer ROAD), where they become keep-out areas.
+
+## No plot given
+
+`plot:` may be left out (or have no `size`). The tool then chooses the plot: the smallest
+rectangle in which everything fits with all rules met, plus 10 % on each side. Grid lines are
+drawn automatically (3 to 50 m apart, at most 8 bays) when `grid` is not given. Access /
+maintenance zones must lie on the plot, and nothing (not even equipment on a structure) may
+stand over a road.

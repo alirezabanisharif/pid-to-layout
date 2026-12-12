@@ -181,17 +181,59 @@ def polys_intersect(a, b):
 
 
 # ---------------------------------------------------------------- plot changes
-def with_plot(data, size=None, boundary=None, keep_out=None, site=None, origin=None):
+def has_plot(data):
+    """True if the input says how big the plot is (size or outline)."""
+    p = data.get("plot") or {}
+    return bool(p.get("size") or p.get("boundary"))
+
+
+def estimate_plot(data):
+    """First guess of a plot for equipment without a given plot: twice the area of all
+    footprints with their access zones and pull areas, 1.4 : 1, and large enough for the
+    items that have a fixed position. Used only as the start of the minimum-plot search."""
+    defaults = data.get("defaults", {})
+    items = [Equipment(d, defaults) for d in data["equipment"]]
+    area, e_max, n_max, side = 0.0, 0.0, 0.0, 0.0
+    for it in items:
+        if it.type == "road":
+            continue
+        bw, bh = it.bbox_size()
+        area += (bw + 2 * it.clearance) * (bh + 2 * it.clearance) + it.pull_len * it.W * bool(it.pull)
+        side = max(side, bw + 2 * it.clearance, bh + 2 * it.clearance)
+        if it.pos is not None and not it.raw.get("edge"):
+            e_max = max(e_max, it.pos[0] + bw / 2)
+            n_max = max(n_max, it.pos[1] + bh / 2)
+    road = sum(float(it.raw.get("W", 0)) for it in items if it.type == "road" and it.raw.get("edge"))
+    h = math.sqrt(2.0 * area / 1.4)
+    w = 1.4 * h
+    return [math.ceil(max(w, e_max, side) + road), math.ceil(max(h, n_max, side) + road)]
+
+
+def auto_grid(a, length):
+    """Grid lines from a, every 3..20 m, at most 8 bays, last line on the plot edge."""
+    step = next((v for v in (3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50) if length / v <= 8), length)
+    xs = [a + i * step for i in range(int(length // step) + 1)]
+    if a + length - xs[-1] < 0.4 * step and len(xs) > 1:
+        xs[-1] = a + length
+    else:
+        xs.append(a + length)
+    return [round(x, 3) for x in xs]
+
+
+def with_plot(data, size=None, boundary=None, keep_out=None, site=None, origin=None, scale=True):
     """Copy of the layout input with another plot: a rectangle (`size` E x N, m) or a site
     outline (`boundary`, list of [E, N]) with optional keep-out areas. The YAML layout's
     intent is mapped onto the new plot: fixed positions, zones, grid and rack length scale
     with the plot; anything that then does not fit is placed automatically (see the log)."""
     d = copy.deepcopy(data)
-    p = dict(d.get("plot", {}))
-    p.setdefault("from", [list(p.get("origin", [0, 0])), list(p.get("size", [30, 20]))])
+    p = dict(d.get("plot") or {})
+    if not scale or not has_plot(data):
+        p["from"] = None              # nothing to scale from: positions stay as written
+    else:
+        p.setdefault("from", [list(p.get("origin", [0, 0])), list(p.get("size"))])
     if size is not None:
         p["size"] = [float(size[0]), float(size[1])]
-        p["origin"] = list(origin or p["from"][0])
+        p["origin"] = list(origin or (p["from"][0] if p.get("from") else p.get("origin", [0, 0])))
         p.pop("boundary", None)
     if boundary is not None:
         p["boundary"] = [[float(x), float(y)] for x, y in boundary]
@@ -361,15 +403,17 @@ class Layout:
             self.origin, self.size = [x0, y0], [round(x1 - x0, 3), round(y1 - y0, 3)]
         else:
             self.origin = [float(v) for v in plot.get("origin", [0, 0])]
-            self.size = [float(v) for v in plot.get("size", [30, 20])]
+            self.size = [float(v) for v in (plot.get("size") or estimate_plot(data))]
+            if not plot.get("size"):
+                self.log.append(f"no plot size given: first guess {self.size[0]:g} x {self.size[1]:g} m")
         self.keep_out = [{"name": k.get("name", f"KO-{n + 1}"),
                           "poly": [tuple(map(float, q)) for q in k["poly"]]}
                          for n, k in enumerate(plot.get("keep_out", []))]
         self.site = plot.get("site")
         self.override = bool(plot.get("override"))
-        g = plot.get("grid", {})
-        self.grid_x = g.get("x", [self.origin[0], self.origin[0] + self.size[0]])
-        self.grid_y = g.get("y", [self.origin[1], self.origin[1] + self.size[1]])
+        g = plot.get("grid") or {}
+        self.grid_x = g.get("x") or auto_grid(self.origin[0], self.size[0])
+        self.grid_y = g.get("y") or auto_grid(self.origin[1], self.size[1])
         self.step = float(plot.get("placement_step", 0.5))
         defaults = data.get("defaults", {})
         eq = data["equipment"]
@@ -403,6 +447,8 @@ class Layout:
     # ------------------------------------------------------------ another plot
     def _map_intent(self, plot, eq):
         """Scale the YAML layout (drawn for plot['from']) onto the new plot."""
+        if not plot.get("from"):
+            return eq
         (fe, fn), (fw, fh) = plot["from"]
         e0, n0 = self.origin
         sx, sy = self.size[0] / fw, self.size[1] / fh
@@ -422,9 +468,11 @@ class Layout:
                 # whole 0.5 m, short enough that the rounded centre keeps it inside
                 d["L"] = math.floor(float(d["L"]) * (sx if horiz else sy) * 2) / 2 - 0.5
             out.append(d)
-        g = plot.get("grid", {})
-        self.grid_x = sorted({round(M(x, fn)[0] * 2) / 2 for x in g.get("x", [fe, fe + fw])})
-        self.grid_y = sorted({round(M(fe, y)[1] * 2) / 2 for y in g.get("y", [fn, fn + fh])})
+        g = plot.get("grid") or {}
+        if g.get("x"):
+            self.grid_x = sorted({round(M(x, fn)[0] * 2) / 2 for x in g["x"]})
+        if g.get("y"):
+            self.grid_y = sorted({round(M(fe, y)[1] * 2) / 2 for y in g["y"]})
         if abs(sx - 1) > 1e-6 or abs(sy - 1) > 1e-6:
             self.log.append(f"plot changed from {fw:g} x {fh:g} m to {self.size[0]:g} x {self.size[1]:g} m: "
                             f"fixed positions, zones, grid and rack length scaled (E x{sx:.2f}, N x{sy:.2f})")
@@ -467,7 +515,7 @@ class Layout:
                 keep.append(it)
                 continue
             fp = it.footprint()
-            if self._in_plot(fp) and not self._hits_keep_out(it):
+            if self._in_plot(fp) and self._access_in_plot(it) and not self._hits_keep_out(it):
                 keep.append(it)
                 continue
             if it.type == "road":
@@ -477,6 +525,12 @@ class Layout:
             it.pos, it.fixed = None, False
             keep.append(it)
         self.items = keep
+
+    def _access_in_plot(self, item):
+        """The maintenance / access zone around an item must be on the plot too."""
+        if item.type in OPEN_TYPES or not item.clearance or item.pos is None:
+            return True
+        return self._in_plot(item.footprint(grow=item.clearance))
 
     def _hits_keep_out(self, item, pos=None):
         if not self.keep_out or item.type == "road":
@@ -494,6 +548,8 @@ class Layout:
         """True if one item stands on a structure ('on_structure: true') entirely
         above the other, so their footprints may overlap in plan. A skirt or
         legs (base_el > 0 without on_structure) still occupy the ground."""
+        if a.type == "road" or b.type == "road":      # nothing stands over a road
+            return False
         return (a.on_structure and a.base_el >= b.top_el - 1e-6) or \
                (b.on_structure and b.base_el >= a.top_el - 1e-6)
 
@@ -573,6 +629,8 @@ class Layout:
             fp = item.footprint()
             if not self._in_plot(fp) or not all(self._in_plot(z) for z in item.keep_clear()):
                 return False
+            if not self._access_in_plot(item):
+                return False
             if self._hits_keep_out(item):
                 return False
             for o in placed:
@@ -591,6 +649,8 @@ class Layout:
                 continue
             if not self._in_plot(it.footprint()):
                 issues.append(("ERROR", it.tag, "footprint outside plot limits"))
+            if it.type not in OPEN_TYPES and not self._access_in_plot(it):
+                issues.append(("WARN", it.tag, "access zone extends beyond plot limits"))
             ko = self._hits_keep_out(it)
             if ko:
                 issues.append(("ERROR", it.tag, f"footprint or access zone on keep-out area {ko}"))
@@ -868,11 +928,12 @@ def try_fit(data, strict=None):
     except RuntimeError as e:
         return False, lay, [str(e).replace("auto_place: ", "")]
     bad = [f"{t}: {m}" for s, t, m in lay.check()
-           if s == "ERROR" and (strict or any(w in m for w in FIT_WORDS))]
+           if (s == "ERROR" and (strict or any(w in m for w in FIT_WORDS))) or
+           (strict and "beyond plot limits" in m)]
     return not bad, lay, bad
 
 
-def minimum_plot(data, start=None, progress=None):
+def minimum_plot(data, start=None, progress=None, scale=True):
     """Smallest rectangle in which the tool can place every item with all rules met.
 
     Searches plots with the proportions of `start` (default: the plot in the YAML), then trims
@@ -888,7 +949,7 @@ def minimum_plot(data, start=None, progress=None):
     def ok(W, H):
         W, H = math.ceil(W), math.ceil(H)
         if (W, H) not in cache:
-            res = try_fit(with_plot(base, size=(W, H)))[0]
+            res = try_fit(with_plot(base, size=(W, H), scale=scale))[0]
             cache[(W, H)] = res
             if progress:
                 progress(f"  trying {W} x {H} m ... {'fits' if res else 'does not fit'}")

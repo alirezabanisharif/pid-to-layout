@@ -16,6 +16,10 @@
 
 *Methanol synthesis unit (reformer, synthesis loop, refining): 16 items placed by the optimiser, 27 % lower weighted piping cost than the first-fit placement, spacing per GAP.2.5.2, zero rule violations. Input: [examples/methanol_unit_400.yaml](examples/methanol_unit_400.yaml).*
 
+![Methanol unit 400 in the interactive 3D equipment view](docs/images/3d_view.png)
+
+*The same layout in the 3D equipment view (`*_3d.html`, opens in any browser): reformer with stack, waste-heat boiler, pipe rack, column with the overhead condenser and reflux drum on a structure, converter, compressors on their skids, roads. Equipment at true size and elevation, with access zones, nozzles and connections.*
+
 ## Where it fits
 
 ```
@@ -101,7 +105,9 @@ drawing: {color: true, lines: false}
 
 ### 3D equipment view
 
-`*_3d.html` opens in any browser (three.js from a CDN): vessels, columns, exchangers, pumps, compressors, fired heater and pipe rack drawn at their real size and elevation (at grade, on skirt, on structure), nozzles, access zones, straight connection previews, shadows, preset views (Iso, Plan, North, South, East, West), a two-click measuring tool (length and dE / dN / dEL), and click-for-data on equipment and nozzles.
+![Methanol unit 400 on the sample site in 3D, with the existing building and road as keep-out areas](docs/images/3d_view_site.png)
+
+`*_3d.html` opens in any browser (three.js from a CDN): vessels, columns, exchangers, pumps, compressors, fired heater and pipe rack drawn at their real size and elevation (at grade, on skirt, on structure), nozzles, access zones, straight connection previews, keep-out areas from the site drawing, shadows, preset views (Iso, Plan, North, South, East, West), a two-click measuring tool (length and dE / dN / dEL), and click-for-data on equipment and nozzles.
 
 ### What it writes
 

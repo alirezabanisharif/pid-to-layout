@@ -263,6 +263,8 @@ def run_layout(path, out, name=None, optimize=False, iters=30000, seed=7, color=
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="pid2layout",
                                  description="P&ID line list -> optimised plot plan, elevation, DXF and 3D equipment view")
+    from . import __version__
+    ap.add_argument("--version", action="version", version=f"pid2layout {__version__}")
     ap.add_argument("yaml", help="layout input (equipment, nozzles, connections, rules)")
     ap.add_argument("-o", "--out", default="out")
     ap.add_argument("--name")

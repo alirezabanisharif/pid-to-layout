@@ -59,8 +59,8 @@ a fireproofed rack.
 | Reactor - drums | 4.5 | 7.6 |
 | Drum - drum | 1.2 (Ex. 3-25) | 4.6 |
 
-Methanol unit: plot 72 x 50 m with the handbook rules became 86 x 62 m with GAP (about 48 % more
-area). The total pipe length estimate grew from 389 m to 497 m, a 28 % increase.
+Methanol unit: the plot needed with the handbook rules (72 x 50 m) grew to 86 x 62 m with GAP,
+48 % more area, with correspondingly longer piping.
 
 ## 3. Handbook values (access, roads, comparison)
 
@@ -116,7 +116,10 @@ assessment; BH's matrix gives 15 m. The example uses 15 m; a project standard de
 | Furnace | upwind of hydrocarbon equipment, at the unit edge, next to a road | BH p. 49, Exhibit 3-28 |
 | Compressors | grouped, next to the rack and the road, crane access | BH p. 47-48 |
 
-## 4. Documents received and what they are used for
+## 4. Standards and guidelines consulted
+
+The tables above summarise only the values used, with their source; they do not replace the
+documents. Use the current edition of each, and your company or project standards, for real work.
 
 | Document | Used for |
 |---|---|

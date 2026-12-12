@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pid2layout"
-version = "0.5.0"
+version = "1.0.0"
 description = "P&ID-driven equipment layout: optimised plot plan, elevation, DXF and 3D equipment view"
 readme = "README.md"
 license = {text = "MIT"}
@@ -13,10 +13,25 @@ requires-python = ">=3.9"
 dependencies = ["pyyaml>=6"]
 keywords = ["P&ID", "plot plan", "equipment layout", "spacing", "DXF", "plant design", "process engineering"]
 classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Manufacturing",
   "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Scientific/Engineering",
+  "Topic :: Scientific/Engineering :: Chemistry",
 ]
+
+[project.urls]
+Homepage = "https://github.com/alirezabanisharif/pid-to-layout"
+Issues = "https://github.com/alirezabanisharif/pid-to-layout/issues"
+Changelog = "https://github.com/alirezabanisharif/pid-to-layout/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 test = ["pytest"]

@@ -1,0 +1,28 @@
+# Changelog
+
+## 1.0.0 - 2026-12-12
+
+First public release.
+
+* Packaging, CI (Python 3.9 to 3.13), contributing guide, citation file, issue templates.
+* README: install notes, known limits.
+
+## 0.5.0
+
+* No plot size given: the tool finds the smallest plot that fits and adds 10 % room on each side (`--plot auto`).
+* Access / maintenance zones must lie on the plot; nothing, not even equipment on a structure, stands over a road.
+* Automatic grid when none is given.
+
+## 0.4.0
+
+* Asks for the plot: E x N, corner points of an irregular plot, or a site drawing (`--plot`, `--site`).
+* Site DXF: boundary and keep-out areas (existing buildings, roads) read from the drawing; the plan is also written in the drawing's own coordinates (`*_layout_on_site.dxf`).
+* Plot too small: the tool searches the smallest plot in which everything fits with all rules met and offers to use it; `--min-plot` reports it anyway.
+* Roads along a plot edge (`edge: S|N|E|W`); a YAML layout is scaled onto a different plot.
+
+## 0.3.x
+
+* Asks whether to show the process connection lines (`--lines`).
+* Layout only: pipe routing and isometrics moved to a separate project; the two share `*_routing_input.json`.
+* 3D equipment view at true size and elevation, shadows, preset views, measuring tool.
+* Optimiser for weighted piping cost, GAP.2.5.2 spacing in the methanol example, colour option, A3 drawings, DXF.

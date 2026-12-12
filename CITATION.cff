@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "pid-to-layout: P&ID-driven equipment layout (plot plan) for process plants"
+type: software
+authors:
+  - family-names: Banisharif
+    given-names: Alireza
+version: 1.0.0
+date-released: 2026-12-12
+license: MIT
+repository-code: "https://github.com/alirezabanisharif/pid-to-layout"
+keywords:
+  - plot plan
+  - equipment layout
+  - process plant design
+  - P&ID
+  - chemical engineering

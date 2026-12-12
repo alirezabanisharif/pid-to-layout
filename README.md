@@ -1,9 +1,14 @@
 # pid-to-layout
 
+[![tests](https://github.com/alirezabanisharif/pid-to-layout/actions/workflows/tests.yml/badge.svg)](https://github.com/alirezabanisharif/pid-to-layout/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)
+
 **Open-source equipment layout (plot plan) for process plants, driven by the P&ID:** equipment, nozzles and line list in, an optimised plot plan out, as plain Python with text inputs that an engineer (or an AI agent) can write and review.
 
 * places equipment close to what it connects to, then **optimises the weighted piping cost**,
 * checks spacing rules (GAP.2.5.2 / CCPS / handbook values), clashes, access zones and tube-bundle pull areas,
+* works on a plot size you give, an irregular outline, or the **site drawing (DXF)** with its existing buildings and roads, and tells you the **minimum plot** when the equipment does not fit,
 * draws an A3 plot plan + elevation (SVG / PDF / PNG), a layered DXF and an interactive **3D equipment view** at true size and elevation,
 * writes nozzle coordinates in plant coordinates for the piping design that follows.
 
@@ -29,6 +34,10 @@ pip install -e .
 pid2layout examples/scrubber_unit.yaml -o out/
 pid2layout examples/methanol_unit_400.yaml -o out/ --optimize      # optimised plot plan
 ```
+
+Python 3.9 or newer; the only required package is PyYAML. For PDF and PNG output install `rsvg-convert` (librsvg: `apt install librsvg2-bin`, `brew install librsvg`, or the Windows build); without it you get SVG, DXF and everything else.
+
+Run in a terminal, the tool asks three questions (plot, colour, connection lines); every answer can also be given on the command line or in the YAML, so scripts and AI agents run it without prompts.
 
 ### How the layout is optimised
 
@@ -65,7 +74,7 @@ The same from the command line: `--plot 86x62`, `--plot auto`, `--plot "0,0 100,
 
 **No plot size?** If the input has no plot and none is given, the tool finds the smallest rectangle in which everything fits with all rules met and adds 10 % room on each side (for example *"Plot chosen: 95 x 52 m (smallest that fits: 86 x 47 m, +10 % room on each side)"*). Add more for roads, laydown and future equipment if needed.
 
-**Too small?** If the equipment does not fit, the tool says so and searches for the smallest rectangle in which everything fits with all rules met (same proportions, then each side trimmed), for example *"The smallest plot in which everything fits with all rules met is 83 x 53 m; the plot must be at least that."* In a terminal it offers to make the layout on that plot; otherwise it writes the answer to `*_check.md` and draws nothing. `--min-plot` reports the smallest plot even when the layout fits.
+**Too small?** If the equipment does not fit, the tool says so and searches for the smallest rectangle in which everything fits with all rules met (same proportions, then each side trimmed), for example, for the methanol unit on 60 x 40 m: *"The smallest plot in which everything fits with all rules met is 83 x 53 m (4399 m2); the plot must be at least that."* In a terminal it offers to make the layout on that plot; otherwise it writes the answer to `*_check.md` and draws nothing. `--min-plot` reports the smallest plot even when the layout fits.
 
 On a different plot, the YAML layout is scaled to it: fixed positions, zones, grid and rack length follow the plot, roads with `edge:` run along the new edge, and an item whose fixed position then does not fit is placed automatically (all listed in the report).
 
@@ -77,9 +86,9 @@ pid2layout examples/methanol_unit_400.yaml -o out/ --site examples/site/methanol
 
 *The same unit on the sample site drawing [examples/site/methanol_site.dxf](examples/site/methanol_site.dxf): boundary from layer PERCEEL (Belgian Lambert coordinates, mm), existing building and road as keep-out areas.*
 
-### Colour and connection lines: colour and connection lines
+### Colour and connection lines
 
-Then it asks two more questions:
+After the plot, two more questions:
 
 1. **Colour?** Draw in the PFD colours (equipment fills by family, lines by service) or black-and-white. Default: black-and-white.
 2. **Connection lines?** Show the straight nozzle-to-nozzle process connections on the plot plan, in the DXF and in the 3D view. Default: yes. Without them the plot plan shows equipment only; the line list stays in the report and in `*_routing_input.json`, and in the 3D view the lines can still be switched on.
@@ -90,8 +99,6 @@ To answer in advance (scripts, CI, AI agents): `--color yes|no`, `--lines yes|no
 drawing: {color: true, lines: false}
 ```
 
-PDF/PNG output uses `rsvg-convert` (librsvg) if it is installed; the SVG, DXF and everything else need only Python and PyYAML.
-
 ### 3D equipment view
 
 `*_3d.html` opens in any browser (three.js from a CDN): vessels, columns, exchangers, pumps, compressors, fired heater and pipe rack drawn at their real size and elevation (at grade, on skirt, on structure), nozzles, access zones, straight connection previews, shadows, preset views (Iso, Plan, North, South, East, West), a two-click measuring tool (length and dE / dN / dEL), and click-for-data on equipment and nozzles.
@@ -101,7 +108,7 @@ PDF/PNG output uses `rsvg-convert` (librsvg) if it is installed; the SVG, DXF an
 | file | content |
 |---|---|
 | `*_layout.svg / .pdf / .png` | A3 sheet: plot plan, elevation looking North, grid, north arrow, scale bar, equipment list, legend, title block |
-| `*_layout.dxf` | plan + elevation, layered (EQUIPMENT, ACCESS, NOZZLE, CONNECTION, GRID, RACK), mm |
+| `*_layout.dxf` | plan + elevation, layered (PLOT, EQUIPMENT, ACCESS, NOZZLE, CONNECTION, GRID, RACK, KEEPOUT), mm |
 | `*_3d.html` | interactive 3D equipment view |
 | `*_routing_input.json` | equipment footprints, nozzle coordinates + directions, rack tiers, line list → **input for pipe routing** |
 | `*_nozzles.csv` | nozzle schedule in plant coordinates |
@@ -135,9 +142,20 @@ Full reference: [docs/layout-yaml.md](docs/layout-yaml.md). Output for pipe rout
 
 This is a **preliminary design** tool. It does not replace a plant design system, a piping designer, pipe-stress analysis, or HAZOP and layout safety reviews (spacing standards, hazardous areas, fire-fighting access). Check outputs against your project standards. Nothing it produces is issued for construction.
 
+Known limits:
+
+* placement is a heuristic (first fit + simulated annealing): a good layout, not a proven optimum; the "minimum plot" is the smallest plot in which this tool can place everything, in whole metres;
+* site drawings: DXF only (save DWG as DXF); arcs in the outline are taken as straight lines; a PDF or image of a site has no reliable scale and is not read;
+* spacing values in the examples are guideline values; hazardous-area zoning, fire-water coverage, escape routes and wind studies are not modelled;
+* the 3D view loads three.js from a CDN, so it needs an internet connection the first time.
+
 ## Contributing
 
-Issues and pull requests are welcome, especially real-world layout examples (anonymised), new equipment types and spacing rule sets. Run `pytest` before opening a PR.
+Issues and pull requests are welcome, especially real-world layout examples (anonymised), new equipment types and spacing rule sets. See [CONTRIBUTING.md](CONTRIBUTING.md); changes per version are in [CHANGELOG.md](CHANGELOG.md).
+
+## Citing
+
+If you use pid-to-layout in a report or paper, please cite it (GitHub shows the citation from [CITATION.cff](CITATION.cff)).
 
 ## Licence
 

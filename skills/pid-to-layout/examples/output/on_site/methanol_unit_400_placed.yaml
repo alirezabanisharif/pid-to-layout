@@ -251,7 +251,7 @@ equipment:
     angle: 90
     elev: 2.0
   pos:
-  - 54.0
+  - 43.0
   - 42.0
 - tag: E-402
   name: Feed/effluent exchanger
@@ -287,7 +287,7 @@ equipment:
     service: Effluent out (tubes)
     face: W
   pos:
-  - 76.0
+  - 74.5
   - 47.0
 - tag: R-401
   name: Methanol converter
@@ -308,8 +308,8 @@ equipment:
     service: Effluent out
     face: bottom
   pos:
-  - 87.5
-  - 47.0
+  - 78.5
+  - 56.5
 - tag: E-403
   name: Trim cooler
   type: horizontal_vessel
@@ -336,8 +336,8 @@ equipment:
     - 3.8
     - 0
   pos:
-  - 65.5
-  - 48.5
+  - 79.5
+  - 42.0
 - tag: V-402
   name: HP separator
   type: horizontal_vessel
@@ -370,8 +370,8 @@ equipment:
     - -0.8
     - 0
   pos:
-  - 70.0
-  - 42.0
+  - 86.5
+  - 47.0
 - tag: T-401
   name: Methanol column
   type: column
@@ -420,8 +420,8 @@ equipment:
     - 0
     - -1
   pos:
-  - 51.5
-  - 55.0
+  - 53.5
+  - 47.0
 - tag: E-405
   name: Column reboiler
   type: horizontal_vessel
@@ -449,8 +449,8 @@ equipment:
     - 2.0
     - 0
   pos:
-  - 51.0
   - 50.0
+  - 42.0
 - tag: V-403
   name: Reflux drum (on structure)
   type: horizontal_vessel
@@ -476,8 +476,8 @@ equipment:
     - -1.0
     - 0
   pos:
-  - 54.5
-  - 62.0
+  - 68.5
+  - 42.0
 - tag: E-404
   name: Overhead condenser (on structure)
   type: horizontal_vessel
@@ -508,8 +508,8 @@ equipment:
     - 3.0
     - 0
   pos:
-  - 54.5
-  - 62.0
+  - 68.5
+  - 42.0
 - tag: P-402A
   name: Reflux pump A
   type: pump
@@ -529,8 +529,8 @@ equipment:
     - -0.5
     - 0
   pos:
-  - 57.0
   - 57.5
+  - 43.5
 - tag: P-402B
   name: Reflux pump B
   type: pump
@@ -555,8 +555,8 @@ equipment:
     - -0.5
     - 0
   pos:
-  - 57.0
-  - 54.9
+  - 57.5
+  - 40.9
 - tag: P-403A
   name: Bottoms pump A
   type: pump
@@ -576,8 +576,8 @@ equipment:
     - -0.3
     - 0
   pos:
-  - 46.5
-  - 56.0
+  - 61.0
+  - 42.5
 - tag: P-403B
   name: Bottoms pump B
   type: pump
@@ -602,8 +602,8 @@ equipment:
     - -0.3
     - 0
   pos:
-  - 46.5
-  - 53.8
+  - 61.0
+  - 40.3
 - tag: K-401
   name: Make-up gas compressor
   type: compressor
@@ -627,7 +627,7 @@ equipment:
     - 2.5
     - 0
   pos:
-  - 56.5
+  - 54.5
   - 15.5
 - tag: K-402
   name: Recycle gas compressor
@@ -652,7 +652,7 @@ equipment:
     - 2.2
     - 0
   pos:
-  - 74.5
+  - 89.5
   - 15.5
 connections:
 - line: 12"-P-40104-R1

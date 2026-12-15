@@ -38,21 +38,6 @@
   .coord { fill: #444; stroke: #fff; stroke-width: 0.6; paint-order: stroke; }
   .tag { stroke: #fff; stroke-width: 0.5; paint-order: stroke; }
   .nozt { stroke: #fff; stroke-width: 0.4; paint-order: stroke; }
-  .fam-vessel { fill: #edf2fa; stroke: #5b7bb5; }
-  .fam-column { fill: #ecf0fa; stroke: #5b6fb5; }
-  .fam-hx { fill: #e6fcfe; stroke: #1e9fb0; }
-  .fam-rot { fill: #f3f4ed; stroke: #6b705a; }
-  .fam-reactor { fill: #fff1e2; stroke: #c07a2c; }
-  .fam-tank { fill: #eef3f7; stroke: #5f7d93; }
-  .fam-fired { fill: #ffeae6; stroke: #c0392b; }
-  .fam-solid { fill: #f0f4eb; stroke: #6b8a4f; }
-  .svc-liquid { stroke: #2349ac; }
-  .svc-gas { stroke: #2a8a3e; }
-  .svc-steam { stroke: #bf3c0e; }
-  .svc-cw { stroke: #0284c7; }
-  .svc-flare { stroke: #2a8a3e; }
-  .svc-utility { stroke: #606e84; }
-  .access { fill-opacity: 0.05; }
 </style>
 <rect x="0" y="0" width="420.0" height="297.0" fill="#fff"/>
 <rect x="10.00" y="10.00" width="400.00" height="277.00" class="frame"/>
@@ -126,16 +111,16 @@
 <polygon points="174.75,61.50 202.25,61.50 202.25,47.50 174.75,47.50" class="access"/>
 <polygon points="197.50,66.00 214.50,66.00 214.50,53.00 197.50,53.00" class="access"/>
 <polygon points="197.50,58.00 214.50,58.00 214.50,45.00 197.50,45.00" class="access"/>
-<polygon points="105.00,111.00 122.00,111.00 122.00,98.00 105.00,98.00" class="access"/>
-<polygon points="105.00,103.00 122.00,103.00 122.00,90.00 105.00,90.00" class="access"/>
-<polygon points="118.50,106.00 148.50,106.00 148.50,93.00 118.50,93.00" class="access"/>
+<polygon points="117.50,121.00 134.50,121.00 134.50,108.00 117.50,108.00" class="access"/>
+<polygon points="117.50,113.00 134.50,113.00 134.50,100.00 117.50,100.00" class="access"/>
+<polygon points="118.50,103.50 148.50,103.50 148.50,90.50 118.50,90.50" class="access"/>
 <polygon points="145.00,111.00 162.00,111.00 162.00,98.00 145.00,98.00" class="access"/>
 <polygon points="145.00,103.00 162.00,103.00 162.00,90.00 145.00,90.00" class="access"/>
 <polygon points="213.50,97.00 213.16,94.41 212.16,92.00 210.57,89.93 208.50,88.34 206.09,87.34 203.50,87.00 200.91,87.34 198.50,88.34 196.43,89.93 194.84,92.00 193.84,94.41 193.50,97.00 193.84,99.59 194.84,102.00 196.43,104.07 198.50,105.66 200.91,106.66 203.50,107.00 206.09,106.66 208.50,105.66 210.57,104.07 212.16,102.00 213.16,99.59" class="access"/>
 <polygon points="174.75,56.50 192.25,56.50 192.25,52.50 174.75,52.50" class="pull"/>
 <text x="183.50" y="55.10" font-size="1.4" text-anchor="middle" font-weight="normal" class="note">PULL</text>
-<polygon points="103.50,101.00 123.50,101.00 123.50,98.00 103.50,98.00" class="pull"/>
-<text x="113.50" y="100.10" font-size="1.4" text-anchor="middle" font-weight="normal" class="note">PULL</text>
+<polygon points="103.50,98.50 123.50,98.50 123.50,95.50 103.50,95.50" class="pull"/>
+<text x="113.50" y="97.60" font-size="1.4" text-anchor="middle" font-weight="normal" class="note">PULL</text>
 <polygon points="108.50,89.50 228.50,89.50 228.50,74.50 108.50,74.50" class="rack"/>
 <rect x="107.60" y="88.60" width="1.80" height="1.80" class="col"/>
 <rect x="107.60" y="73.60" width="1.80" height="1.80" class="col"/>
@@ -170,15 +155,15 @@
 <polygon points="202.50,53.00 209.50,53.00 209.50,50.00 202.50,50.00" class="eq fam-rot"/>
 <line x1="205.65" y1="53.00" x2="205.65" y2="50.00" class="thin"/>
 <text x="204.04" y="52.20" font-size="1.8" text-anchor="middle" font-weight="normal">M</text>
-<polygon points="110.00,106.00 117.00,106.00 117.00,103.00 110.00,103.00" class="eq fam-rot"/>
-<line x1="113.15" y1="106.00" x2="113.15" y2="103.00" class="thin"/>
-<text x="111.54" y="105.20" font-size="1.8" text-anchor="middle" font-weight="normal">M</text>
-<polygon points="110.00,98.00 117.00,98.00 117.00,95.00 110.00,95.00" class="eq fam-rot"/>
-<line x1="113.15" y1="98.00" x2="113.15" y2="95.00" class="thin"/>
-<text x="111.54" y="97.20" font-size="1.8" text-anchor="middle" font-weight="normal">M</text>
-<polygon points="123.50,101.00 143.50,101.00 143.50,98.00 123.50,98.00" class="eq fam-hx"/>
-<line x1="124.25" y1="101.00" x2="124.25" y2="98.00" class="thin"/>
-<line x1="142.75" y1="101.00" x2="142.75" y2="98.00" class="thin"/>
+<polygon points="122.50,116.00 129.50,116.00 129.50,113.00 122.50,113.00" class="eq fam-rot"/>
+<line x1="125.65" y1="116.00" x2="125.65" y2="113.00" class="thin"/>
+<text x="124.04" y="115.20" font-size="1.8" text-anchor="middle" font-weight="normal">M</text>
+<polygon points="122.50,108.00 129.50,108.00 129.50,105.00 122.50,105.00" class="eq fam-rot"/>
+<line x1="125.65" y1="108.00" x2="125.65" y2="105.00" class="thin"/>
+<text x="124.04" y="107.20" font-size="1.8" text-anchor="middle" font-weight="normal">M</text>
+<polygon points="123.50,98.50 143.50,98.50 143.50,95.50 123.50,95.50" class="eq fam-hx"/>
+<line x1="124.25" y1="98.50" x2="124.25" y2="95.50" class="thin"/>
+<line x1="142.75" y1="98.50" x2="142.75" y2="95.50" class="thin"/>
 <polygon points="150.00,106.00 157.00,106.00 157.00,103.00 150.00,103.00" class="eq fam-rot"/>
 <line x1="153.15" y1="106.00" x2="153.15" y2="103.00" class="thin"/>
 <text x="151.54" y="105.20" font-size="1.8" text-anchor="middle" font-weight="normal">M</text>
@@ -188,11 +173,11 @@
 <circle cx="203.50" cy="97.00" r="6.00" class="eq fam-tank"/>
 <line x1="195.50" y1="97.00" x2="211.50" y2="97.00" class="cl"/>
 <line x1="203.50" y1="89.00" x2="203.50" y2="105.00" class="cl"/>
-<line x1="119.75" y1="54.50" x2="109.50" y2="104.50" class="conn svc-liquid"/>
-<line x1="119.75" y1="54.50" x2="109.50" y2="96.50" class="conn svc-liquid"/>
-<line x1="111.50" y1="104.50" x2="126.00" y2="99.50" class="conn svc-liquid"/>
-<line x1="111.50" y1="96.50" x2="126.00" y2="99.50" class="conn svc-liquid"/>
-<line x1="141.00" y1="99.50" x2="144.75" y2="54.50" class="conn svc-liquid"/>
+<line x1="119.75" y1="54.50" x2="122.00" y2="114.50" class="conn svc-liquid"/>
+<line x1="119.75" y1="54.50" x2="122.00" y2="106.50" class="conn svc-liquid"/>
+<line x1="124.00" y1="114.50" x2="126.00" y2="97.00" class="conn svc-liquid"/>
+<line x1="124.00" y1="106.50" x2="126.00" y2="97.00" class="conn svc-liquid"/>
+<line x1="141.00" y1="97.00" x2="144.75" y2="54.50" class="conn svc-liquid"/>
 <line x1="148.50" y1="54.50" x2="182.50" y2="54.50" class="conn svc-liquid"/>
 <line x1="194.50" y1="54.50" x2="183.50" y2="54.50" class="conn svc-liquid"/>
 <line x1="184.50" y1="54.50" x2="202.00" y2="59.50" class="conn svc-liquid"/>
@@ -204,8 +189,8 @@
 <line x1="160.00" y1="54.50" x2="152.25" y2="54.50" class="conn svc-liquid"/>
 <line x1="148.50" y1="58.25" x2="149.50" y2="104.50" class="conn svc-liquid"/>
 <line x1="148.50" y1="58.25" x2="149.50" y2="96.50" class="conn svc-liquid"/>
-<line x1="151.50" y1="104.50" x2="144.00" y2="99.50" class="conn svc-liquid"/>
-<line x1="151.50" y1="96.50" x2="144.00" y2="99.50" class="conn svc-liquid"/>
+<line x1="151.50" y1="104.50" x2="144.00" y2="97.00" class="conn svc-liquid"/>
+<line x1="151.50" y1="96.50" x2="144.00" y2="97.00" class="conn svc-liquid"/>
 <text x="111.00" y="65.50" font-size="2.3" text-anchor="middle" font-weight="bold" class="tag">TK-101</text>
 <text x="111.00" y="67.50" font-size="1.3" text-anchor="middle" font-weight="normal" class="coord">E 3.50  N 15.50</text>
 <text x="203.50" y="106.00" font-size="2.3" text-anchor="middle" font-weight="bold" class="tag">TK-102</text>
@@ -216,18 +201,18 @@
 <text x="166.00" y="61.50" font-size="1.3" text-anchor="middle" font-weight="normal" class="coord">E 14.50  N 15.50</text>
 <text x="188.50" y="46.50" font-size="2.3" text-anchor="middle" font-weight="bold" class="tag">E-103</text>
 <text x="188.50" y="48.50" font-size="1.3" text-anchor="middle" font-weight="normal" class="coord">E 19.00  N 15.50</text>
-<text x="133.50" y="104.00" font-size="2.3" text-anchor="middle" font-weight="bold" class="tag">E-101</text>
-<text x="133.50" y="106.00" font-size="1.3" text-anchor="middle" font-weight="normal" class="coord">E 8.00  N 6.50</text>
+<text x="133.50" y="101.50" font-size="2.3" text-anchor="middle" font-weight="bold" class="tag">E-101</text>
+<text x="133.50" y="103.50" font-size="1.3" text-anchor="middle" font-weight="normal" class="coord">E 8.00  N 7.00</text>
 <text x="148.50" y="60.50" font-size="2.3" text-anchor="middle" font-weight="bold" class="tag">T-101</text>
 <text x="148.50" y="62.50" font-size="1.3" text-anchor="middle" font-weight="normal" class="coord">E 11.00  N 15.50</text>
 <text x="206.00" y="64.00" font-size="2.3" text-anchor="middle" font-weight="bold" class="tag">P-103A</text>
 <text x="206.00" y="66.00" font-size="1.3" text-anchor="middle" font-weight="normal" class="coord">E 22.50  N 14.50</text>
 <text x="206.00" y="56.00" font-size="2.3" text-anchor="middle" font-weight="bold" class="tag">P-103B</text>
 <text x="206.00" y="58.00" font-size="1.3" text-anchor="middle" font-weight="normal" class="coord">E 22.50  N 16.10</text>
-<text x="113.50" y="109.00" font-size="2.3" text-anchor="middle" font-weight="bold" class="tag">P-101A</text>
-<text x="113.50" y="111.00" font-size="1.3" text-anchor="middle" font-weight="normal" class="coord">E 4.00  N 5.50</text>
-<text x="113.50" y="101.00" font-size="2.3" text-anchor="middle" font-weight="bold" class="tag">P-101B</text>
-<text x="113.50" y="103.00" font-size="1.3" text-anchor="middle" font-weight="normal" class="coord">E 4.00  N 7.10</text>
+<text x="126.00" y="119.00" font-size="2.3" text-anchor="middle" font-weight="bold" class="tag">P-101A</text>
+<text x="126.00" y="121.00" font-size="1.3" text-anchor="middle" font-weight="normal" class="coord">E 6.50  N 3.50</text>
+<text x="126.00" y="111.00" font-size="2.3" text-anchor="middle" font-weight="bold" class="tag">P-101B</text>
+<text x="126.00" y="113.00" font-size="1.3" text-anchor="middle" font-weight="normal" class="coord">E 6.50  N 5.10</text>
 <text x="153.50" y="109.00" font-size="2.3" text-anchor="middle" font-weight="bold" class="tag">P-102A</text>
 <text x="153.50" y="111.00" font-size="1.3" text-anchor="middle" font-weight="normal" class="coord">E 12.00  N 5.50</text>
 <text x="153.50" y="101.00" font-size="2.3" text-anchor="middle" font-weight="bold" class="tag">P-102B</text>
@@ -270,22 +255,22 @@
 <text x="199.40" y="52.10" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">S</text>
 <circle cx="204.00" cy="51.50" r="0.70" class="noz"/>
 <text x="205.82" y="50.28" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">D</text>
-<circle cx="109.50" cy="104.50" r="0.70" class="noz"/>
-<text x="106.90" y="105.10" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">S</text>
-<circle cx="111.50" cy="104.50" r="0.70" class="noz"/>
-<text x="113.32" y="103.28" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">D</text>
-<circle cx="109.50" cy="96.50" r="0.70" class="noz"/>
-<text x="106.90" y="97.10" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">S</text>
-<circle cx="111.50" cy="96.50" r="0.70" class="noz"/>
-<text x="113.32" y="95.28" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">D</text>
-<circle cx="126.00" cy="99.50" r="0.70" class="noz"/>
-<text x="127.82" y="98.28" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">N1</text>
-<circle cx="141.00" cy="99.50" r="0.70" class="noz"/>
-<text x="142.82" y="98.28" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">N2</text>
-<circle cx="144.00" cy="99.50" r="0.70" class="noz"/>
-<text x="146.60" y="100.10" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">N3</text>
-<circle cx="123.00" cy="99.50" r="0.70" class="noz"/>
-<text x="120.40" y="100.10" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">N4</text>
+<circle cx="122.00" cy="114.50" r="0.70" class="noz"/>
+<text x="119.40" y="115.10" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">S</text>
+<circle cx="124.00" cy="114.50" r="0.70" class="noz"/>
+<text x="125.82" y="113.28" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">D</text>
+<circle cx="122.00" cy="106.50" r="0.70" class="noz"/>
+<text x="119.40" y="107.10" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">S</text>
+<circle cx="124.00" cy="106.50" r="0.70" class="noz"/>
+<text x="125.82" y="105.28" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">D</text>
+<circle cx="126.00" cy="97.00" r="0.70" class="noz"/>
+<text x="127.82" y="95.78" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">N1</text>
+<circle cx="141.00" cy="97.00" r="0.70" class="noz"/>
+<text x="142.82" y="95.78" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">N2</text>
+<circle cx="144.00" cy="97.00" r="0.70" class="noz"/>
+<text x="146.60" y="97.60" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">N3</text>
+<circle cx="123.00" cy="97.00" r="0.70" class="noz"/>
+<text x="120.40" y="97.60" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">N4</text>
 <circle cx="149.50" cy="104.50" r="0.70" class="noz"/>
 <text x="146.90" y="105.10" font-size="1.6" text-anchor="middle" font-weight="normal" class="nozt">S</text>
 <circle cx="151.50" cy="104.50" r="0.70" class="noz"/>
@@ -354,16 +339,16 @@
 <text x="229.50" y="226.10" font-size="1.6" text-anchor="start" font-weight="normal">TOS +4.500</text>
 <line x1="108.50" y1="218.00" x2="228.50" y2="218.00" class="beam"/>
 <text x="229.50" y="218.60" font-size="1.6" text-anchor="start" font-weight="normal">TOS +6.000</text>
-<rect x="110.00" y="244.00" width="7.00" height="4.00" class="eqE fam-rot"/>
 <rect x="150.00" y="244.00" width="7.00" height="4.00" class="eqE fam-rot"/>
+<rect x="123.50" y="240.50" width="20.00" height="3.00" class="eqE fam-hx"/>
 <rect x="197.50" y="229.50" width="12.00" height="17.50" class="eqE fam-tank"/>
 <line x1="197.98" y1="247.00" x2="197.98" y2="248.00" class="leg"/>
 <line x1="209.02" y1="247.00" x2="209.02" y2="248.00" class="leg"/>
 <line x1="203.50" y1="228.00" x2="203.50" y2="248.50" class="cl"/>
 <text x="203.50" y="228.30" font-size="1.6" text-anchor="middle" font-weight="normal" class="tag">TK-102 TOP +3.7</text>
-<rect x="123.50" y="240.50" width="20.00" height="3.00" class="eqE fam-hx"/>
-<rect x="110.00" y="244.00" width="7.00" height="4.00" class="eqE fam-rot"/>
 <rect x="150.00" y="244.00" width="7.00" height="4.00" class="eqE fam-rot"/>
+<rect x="122.50" y="244.00" width="7.00" height="4.00" class="eqE fam-rot"/>
+<rect x="122.50" y="244.00" width="7.00" height="4.00" class="eqE fam-rot"/>
 <line x1="90.50" y1="248.00" x2="246.50" y2="248.00" class="ground"/>
 <text x="246.50" y="247.00" font-size="1.8" text-anchor="end" font-weight="normal">GRADE EL +0.000</text>
 <circle cx="119.75" cy="245.50" r="0.60" class="noz"/>
@@ -386,10 +371,10 @@
 <circle cx="204.00" cy="243.50" r="0.60" class="noz"/>
 <circle cx="202.00" cy="246.50" r="0.60" class="noz"/>
 <circle cx="204.00" cy="243.50" r="0.60" class="noz"/>
-<circle cx="109.50" cy="246.50" r="0.60" class="noz"/>
-<circle cx="111.50" cy="243.50" r="0.60" class="noz"/>
-<circle cx="109.50" cy="246.50" r="0.60" class="noz"/>
-<circle cx="111.50" cy="243.50" r="0.60" class="noz"/>
+<circle cx="122.00" cy="246.50" r="0.60" class="noz"/>
+<circle cx="124.00" cy="243.50" r="0.60" class="noz"/>
+<circle cx="122.00" cy="246.50" r="0.60" class="noz"/>
+<circle cx="124.00" cy="243.50" r="0.60" class="noz"/>
 <circle cx="126.00" cy="240.00" r="0.60" class="noz"/>
 <circle cx="141.00" cy="240.00" r="0.60" class="noz"/>
 <circle cx="144.00" cy="242.00" r="0.60" class="noz"/>
@@ -445,18 +430,18 @@
 <text x="392.00" y="55.30" font-size="1.7" text-anchor="start" font-weight="normal">10.000</text>
 <text x="328.00" y="58.90" font-size="1.7" text-anchor="start" font-weight="bold">P-101A</text>
 <text x="343.00" y="58.90" font-size="1.7" text-anchor="start" font-weight="normal">Feed pump A</text>
-<text x="380.00" y="58.90" font-size="1.7" text-anchor="start" font-weight="normal">4.000</text>
-<text x="392.00" y="58.90" font-size="1.7" text-anchor="start" font-weight="normal">5.500</text>
+<text x="380.00" y="58.90" font-size="1.7" text-anchor="start" font-weight="normal">6.500</text>
+<text x="392.00" y="58.90" font-size="1.7" text-anchor="start" font-weight="normal">3.500</text>
 <text x="403.00" y="58.90" font-size="1.5" text-anchor="start" font-weight="normal" class="note">A</text>
 <text x="328.00" y="62.50" font-size="1.7" text-anchor="start" font-weight="bold">P-101B</text>
 <text x="343.00" y="62.50" font-size="1.7" text-anchor="start" font-weight="normal">Feed pump B (spare)</text>
-<text x="380.00" y="62.50" font-size="1.7" text-anchor="start" font-weight="normal">4.000</text>
-<text x="392.00" y="62.50" font-size="1.7" text-anchor="start" font-weight="normal">7.100</text>
+<text x="380.00" y="62.50" font-size="1.7" text-anchor="start" font-weight="normal">6.500</text>
+<text x="392.00" y="62.50" font-size="1.7" text-anchor="start" font-weight="normal">5.100</text>
 <text x="403.00" y="62.50" font-size="1.5" text-anchor="start" font-weight="normal" class="note">A</text>
 <text x="328.00" y="66.10" font-size="1.7" text-anchor="start" font-weight="bold">E-101</text>
 <text x="343.00" y="66.10" font-size="1.7" text-anchor="start" font-weight="normal">Feed/bottoms exchanger</text>
 <text x="380.00" y="66.10" font-size="1.7" text-anchor="start" font-weight="normal">8.000</text>
-<text x="392.00" y="66.10" font-size="1.7" text-anchor="start" font-weight="normal">6.500</text>
+<text x="392.00" y="66.10" font-size="1.7" text-anchor="start" font-weight="normal">7.000</text>
 <text x="403.00" y="66.10" font-size="1.5" text-anchor="start" font-weight="normal" class="note">A</text>
 <text x="328.00" y="69.70" font-size="1.7" text-anchor="start" font-weight="bold">P-102A</text>
 <text x="343.00" y="69.70" font-size="1.7" text-anchor="start" font-weight="normal">Bottoms pump A</text>
@@ -480,32 +465,24 @@
 <text x="339.00" y="94.20" font-size="1.8" text-anchor="start" font-weight="normal">Maintenance / access zone</text>
 <line x1="328.00" y1="99.50" x2="336.00" y2="99.50" class="conn"/>
 <text x="339.00" y="100.20" font-size="1.8" text-anchor="start" font-weight="normal">Process connection (straight-line preview)</text>
-<line x1="328.00" y1="103.50" x2="336.00" y2="103.50" class="conn svc-liquid"/>
-<text x="339.00" y="104.20" font-size="1.8" text-anchor="start" font-weight="normal">Process liquid</text>
-<line x1="328.00" y1="107.50" x2="336.00" y2="107.50" class="conn svc-gas"/>
-<text x="339.00" y="108.20" font-size="1.8" text-anchor="start" font-weight="normal">Process gas / vapour</text>
-<line x1="328.00" y1="111.50" x2="336.00" y2="111.50" class="conn svc-steam"/>
-<text x="339.00" y="112.20" font-size="1.8" text-anchor="start" font-weight="normal">Steam / BFW / condensate</text>
-<line x1="328.00" y1="115.50" x2="336.00" y2="115.50" class="conn svc-cw"/>
-<text x="339.00" y="116.20" font-size="1.8" text-anchor="start" font-weight="normal">Cooling water</text>
-<circle cx="332.00" cy="120.50" r="0.70" class="noz"/>
-<text x="339.00" y="121.20" font-size="1.8" text-anchor="start" font-weight="normal">Nozzle (ID per equipment)</text>
-<rect x="328.00" y="123.50" width="8.00" height="4.00" class="rack"/>
-<text x="339.00" y="126.20" font-size="1.8" text-anchor="start" font-weight="normal">Pipe rack (above grade)</text>
-<rect x="328.00" y="128.50" width="8.00" height="4.00" class="pull"/>
-<text x="339.00" y="131.20" font-size="1.8" text-anchor="start" font-weight="normal">Tube-bundle pull area (keep clear)</text>
-<rect x="328.00" y="133.50" width="8.00" height="4.00" class="eqs"/>
-<text x="339.00" y="136.20" font-size="1.8" text-anchor="start" font-weight="normal">Equipment on structure (dashed)</text>
-<line x1="328.00" y1="140.50" x2="336.00" y2="140.50" class="grid"/>
-<text x="339.00" y="141.20" font-size="1.8" text-anchor="start" font-weight="normal">Grid line</text>
-<text x="328.00" y="149.50" font-size="2.6" text-anchor="start" font-weight="bold">NOTES</text>
-<text x="328.00" y="152.90" font-size="1.7" text-anchor="start" font-weight="normal">1. Coordinates in metres: E (x), N (y), EL (z).</text>
-<text x="328.00" y="156.30" font-size="1.7" text-anchor="start" font-weight="normal">2. Coordinates are equipment centres.</text>
-<text x="328.00" y="159.70" font-size="1.7" text-anchor="start" font-weight="normal">3. Vessel nozzle angles clockwise from Plant North.</text>
-<text x="328.00" y="163.10" font-size="1.7" text-anchor="start" font-weight="normal">4. Connection lines are straight previews, not routes.</text>
-<text x="328.00" y="166.50" font-size="1.7" text-anchor="start" font-weight="normal">5. Preliminary layout - not for construction.</text>
-<text x="328.00" y="169.90" font-size="1.7" text-anchor="start" font-weight="normal">6. Layout check: 0 error(s), 0 warning(s).</text>
-<text x="328.00" y="173.30" font-size="1.7" text-anchor="start" font-weight="normal">7. Optimised: piping cost -2 %, 178 m total.</text>
+<circle cx="332.00" cy="104.50" r="0.70" class="noz"/>
+<text x="339.00" y="105.20" font-size="1.8" text-anchor="start" font-weight="normal">Nozzle (ID per equipment)</text>
+<rect x="328.00" y="107.50" width="8.00" height="4.00" class="rack"/>
+<text x="339.00" y="110.20" font-size="1.8" text-anchor="start" font-weight="normal">Pipe rack (above grade)</text>
+<rect x="328.00" y="112.50" width="8.00" height="4.00" class="pull"/>
+<text x="339.00" y="115.20" font-size="1.8" text-anchor="start" font-weight="normal">Tube-bundle pull area (keep clear)</text>
+<rect x="328.00" y="117.50" width="8.00" height="4.00" class="eqs"/>
+<text x="339.00" y="120.20" font-size="1.8" text-anchor="start" font-weight="normal">Equipment on structure (dashed)</text>
+<line x1="328.00" y1="124.50" x2="336.00" y2="124.50" class="grid"/>
+<text x="339.00" y="125.20" font-size="1.8" text-anchor="start" font-weight="normal">Grid line</text>
+<text x="328.00" y="133.50" font-size="2.6" text-anchor="start" font-weight="bold">NOTES</text>
+<text x="328.00" y="136.90" font-size="1.7" text-anchor="start" font-weight="normal">1. Coordinates in metres: E (x), N (y), EL (z).</text>
+<text x="328.00" y="140.30" font-size="1.7" text-anchor="start" font-weight="normal">2. Coordinates are equipment centres.</text>
+<text x="328.00" y="143.70" font-size="1.7" text-anchor="start" font-weight="normal">3. Vessel nozzle angles clockwise from Plant North.</text>
+<text x="328.00" y="147.10" font-size="1.7" text-anchor="start" font-weight="normal">4. Connection lines are straight previews, not routes.</text>
+<text x="328.00" y="150.50" font-size="1.7" text-anchor="start" font-weight="normal">5. Preliminary layout - not for construction.</text>
+<text x="328.00" y="153.90" font-size="1.7" text-anchor="start" font-weight="normal">6. Layout check: 0 error(s), 0 warning(s).</text>
+<text x="328.00" y="157.30" font-size="1.7" text-anchor="start" font-weight="normal">7. Optimised: piping cost -2 %, 177 m total.</text>
 <circle cx="340.00" cy="222.00" r="7.00" class="thin"/>
 <polygon points="340.00,213.00 337.40,225.00 340.00,223.20 342.60,225.00" class="north"/>
 <text x="340.00" y="211.50" font-size="2.4" text-anchor="middle" font-weight="bold">PN</text>
@@ -531,7 +508,7 @@
 <text x="328.00" y="268.50" font-size="1.5" text-anchor="start" font-weight="normal" class="note">SCALE</text>
 <text x="328.00" y="271.70" font-size="2.2" text-anchor="start" font-weight="bold">1:200 @ A3</text>
 <text x="368.00" y="268.50" font-size="1.5" text-anchor="start" font-weight="normal" class="note">DATE</text>
-<text x="368.00" y="271.70" font-size="2.2" text-anchor="start" font-weight="bold">2026-12-12</text>
+<text x="368.00" y="271.70" font-size="2.2" text-anchor="start" font-weight="bold">2026-12-15</text>
 <text x="328.00" y="276.00" font-size="1.5" text-anchor="start" font-weight="normal" class="note">DRAWN</text>
 <text x="328.00" y="279.20" font-size="2.2" text-anchor="start" font-weight="bold">A. Banisharif</text>
 <text x="368.00" y="276.00" font-size="1.5" text-anchor="start" font-weight="normal" class="note">STATUS</text>

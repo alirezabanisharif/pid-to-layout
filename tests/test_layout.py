@@ -227,3 +227,36 @@ def test_no_plot_size_tool_chooses_smallest_plus_room(tmp_path):
     assert "chosen by the tool" in (tmp_path / "out" / "noplot_check.md").read_text()
     for it in lay.items:            # access zones on the plot, nothing over a road
         assert lay._access_in_plot(it), it.tag
+
+
+def test_nothing_above_a_pump():
+    pump = {"tag": "P-1", "type": "pump", "pos": [5, 5], "L": 1.5, "W": 0.8, "H": 1.0, "clearance": 0}
+    ves = {"tag": "V-1", "type": "horizontal_vessel", "pos": [5, 5], "L": 3, "D": 1.2,
+           "cl_el": 6.0, "on_structure": True, "clearance": 0}
+    lay = mini([pump, ves])
+    assert any(lvl == "ERROR" and "lifting" in m for lvl, _, m in lay.check())
+    # 'lift: false' lifts the rule; an ordinary vessel below a structure is still fine
+    lay2 = mini([{**pump, "lift": False}, ves])
+    assert not [i for i in lay2.check() if i[0] == "ERROR"]
+    # auto-placement does not put the vessel above the pump
+    lay3 = mini([pump, {k: v for k, v in ves.items() if k != "pos"}])
+    lay3.auto_place()
+    assert not [i for i in lay3.check() if i[0] == "ERROR"]
+
+
+def test_crane_reach_from_road():
+    road = {"tag": "RD-1", "type": "road", "pos": [20, 1], "L": 40, "W": 2}
+    near = {"tag": "P-1", "type": "pump", "pos": [5, 5], "L": 1.5, "W": 0.8, "clearance": 0}
+    far = {**near, "tag": "P-2", "pos": [5, 28]}
+    ex = {"tag": "E-1", "type": "horizontal_vessel", "pos": [30, 28], "L": 4, "D": 1, "pull": "W",
+          "clearance": 0}
+    lay = mini([road, near, far, ex], size=(40, 32))
+    warns = [(w, m) for lvl, w, m in lay.check() if lvl == "WARN"]
+    assert any(w == "P-2" and "crane reach" in m for w, m in warns)
+    assert not any(w == "P-1" for w, _ in warns)
+    assert any(w == "E-1" and "pull area" in m for w, m in warns)
+    lay2 = Layout({"plot": {"origin": [0, 0], "size": [40, 32]}, "rules": {"crane_reach": 30},
+                   "equipment": [road, near, far, ex], "connections": []})
+    assert not [i for i in lay2.check() if i[0] == "WARN" and "crane reach" in i[2]]
+    # no roads: an INFO, no warning
+    assert any(lvl == "INFO" for lvl, _, _ in mini([near]).check())

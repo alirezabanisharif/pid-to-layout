@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 - 2026-12-15
+
+From review comments on the hot-oil example:
+
+* New rule: nothing may stand above a pump or compressor, even `on_structure`, so it can be lifted out (ERROR in the check; the placement and the optimiser keep to it). Per item `lift: false` switches it off.
+* New check: pumps, compressors and tube-bundle pull areas within crane reach of a road (WARN; default 15 m, `rules: {crane_reach: ...}`). Roads are `road` items and site keep-out areas from a road layer. Without roads the report says that crane access was not checked.
+* References: CCPS cited as *Guidelines for Siting and Layout of Facilities*, 2nd ed. (2018).
+
 ## 1.1.1 - 2026-12-12
 
 * New small example: solvent recovery unit (stripping column, reboiler, condenser over the reflux drum, feed/bottoms exchanger, pumps, tanks), replacing the earlier air-treatment example.

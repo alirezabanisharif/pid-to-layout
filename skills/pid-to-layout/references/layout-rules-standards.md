@@ -32,7 +32,7 @@ below 34.5 bar, below its autoignition temperature; GAP "High hazard pumps" defi
 as an *intermediate hazard reactor*; GAP.2.5.2.A, which classifies reactors, was not available.
 
 **Exceptions applied:**
-- E-401 (WHB) at the reformer outlet: CCPS *Guidelines for Facility Siting and Layout* 6.8 allows a
+- E-401 (WHB) at the reformer outlet: CCPS *Guidelines for Facility Siting and Layout* (1st ed., 2003) 6.8 allows a
   shorter distance when a heater feeds the next item directly, to keep the large transfer line short.
 - E-404 stands on the reflux-drum structure above V-403 (overhead condenser).
 
@@ -125,7 +125,8 @@ documents. Use the current edition of each, and your company or project standard
 |---|---|
 | GAP.2.5.2 (2007) | intra-unit spacing, Table 2 (this example); inter-unit Table 1 and tanks Table 3 for site work |
 | Equipment spacing chart (metric) | identical to Bausbacher & Hunt Exhibit 2-1: comparison |
-| CCPS, Guidelines for Facility Siting and Layout | exceptions and principles (6.8), pump spacing Table 6.3 |
+| CCPS, *Guidelines for Siting and Layout of Facilities*, 2nd ed. (2018) | exceptions and principles, pump spacing; the section and table numbers in this file (6.8, Table 6.3) are those of the 1st edition, *Guidelines for Facility Siting and Layout* (2003) |
+| Bausbacher & Hunt, Process Plant Layout and Piping Design | lifting and crane access: nothing above pumps, bundle pull areas and lifted equipment reachable from a road (checked by the tool, crane reach default 15 m) |
 | API RP 752 / API RP 753 | control room and occupied / portable buildings: next step when a control house is added |
 | API Std 560 / ISO 13705 | fired-heater design; layout spacing comes from GAP / CCPS |
 | IEC 60079-10-1 (2020), BS EN 60079-10-1 | hazardous-area zoning: next step (zones round leak sources) |

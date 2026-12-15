@@ -65,7 +65,8 @@ Run in a terminal, the tool asks three questions (plot, colour, connection lines
    * plot limits and zones,
    * clashes and access / maintenance zones,
    * minimum spacing between groups (`spacing:`), e.g. 15 m from fired heaters, compressors 9 m from process equipment,
-   * tube-bundle pull areas kept clear (`pull: E|W`),
+   * tube-bundle pull areas kept clear (`pull: E|W`) and within crane reach of a road,
+   * nothing above a pump or compressor, so it can be lifted out; pumps and compressors within crane reach of a road (default 15 m, `rules: {crane_reach: ...}`),
    * stacking only for equipment `on_structure` (condenser over reflux drum),
    * `follow:` keeps spares and stacked items together (P-402B beside P-402A).
 

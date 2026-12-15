@@ -264,8 +264,8 @@ equipment:
     - -0.4
     - 0
   pos:
-  - 4.0
-  - 5.5
+  - 6.5
+  - 3.5
 - tag: P-101B
   name: Feed pump B (spare)
   type: pump
@@ -291,8 +291,8 @@ equipment:
     - -0.4
     - 0
   pos:
-  - 4.0
-  - 7.1
+  - 6.5
+  - 5.1
 - tag: E-101
   name: Feed/bottoms exchanger
   type: heat_exchanger
@@ -325,7 +325,7 @@ equipment:
     face: W
   pos:
   - 8.0
-  - 6.5
+  - 7.0
 - tag: P-102A
   name: Bottoms pump A
   type: pump

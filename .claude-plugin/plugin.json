@@ -1,6 +1,6 @@
 {
   "name": "pid-to-layout",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Equipment layout (plot plan) for process units from the P&ID: placement, piping-cost optimiser, spacing rules (GAP.2.5.2 / CCPS), site DXF with keep-out areas, minimum plot, A3 plot plan + elevation, DXF and 3D equipment view.",
   "author": {
     "name": "Alireza Banisharif",

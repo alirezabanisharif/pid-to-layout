@@ -24,6 +24,10 @@ DEFAULT_CLEARANCE = {  # metres of free access around the footprint
     "fired_heater": 3.0, "compressor": 2.0, "road": 0.0,
 }
 OPEN_TYPES = ("rack", "road")   # may only not be overlapped; no access-zone rules
+# equipment that is lifted out for maintenance (motor, rotor, casing): nothing may stand above it
+LIFT_TYPES = {"pump", "compressor"}
+CRANE_REACH = 15.0              # m, mobile crane / bundle extractor reach from a road (default)
+ROAD_NAME = re.compile(r"ROAD|WEG|STRAAT|ROUTE|STREET", re.I)
 
 # pipe cost factor per piping class (multiplies size [in] x length [m]); override in YAML
 DEFAULT_CLASS_FACTOR = {"A1": 1.0, "B1": 1.5, "C1": 2.5, "H1": 3.0, "R1": 4.0}
@@ -294,6 +298,8 @@ class Equipment:
             self.H = float(d.get("H", 1.0))
         self.tiers = [float(t) for t in d.get("tiers", [])]   # rack levels (TOS)
         self.on_structure = bool(d.get("on_structure", False))
+        # lifted out for maintenance: keep the space above it free ('lift: false' to switch off)
+        self.lift = bool(d.get("lift", self.type in LIFT_TYPES))
         # tube-bundle pull area: 'pull: W' (or E) = local end of the channel; length = L
         self.pull = d.get("pull")
         self.pull_len = float(d.get("pull_length", self.L if not self.is_cyl else 0))
@@ -430,6 +436,7 @@ class Layout:
         for c in self.connections:
             c["_w"] = self.line_weight(c)
         self._nzc = {}
+        self._roads_cache = []
         self.opt_result = None
 
     @classmethod
@@ -550,8 +557,14 @@ class Layout:
         legs (base_el > 0 without on_structure) still occupy the ground."""
         if a.type == "road" or b.type == "road":      # nothing stands over a road
             return False
-        return (a.on_structure and a.base_el >= b.top_el - 1e-6) or \
-               (b.on_structure and b.base_el >= a.top_el - 1e-6)
+        # an item that is lifted out (pump, compressor) may not have anything above it
+        return (a.on_structure and a.base_el >= b.top_el - 1e-6 and not b.lift) or \
+               (b.on_structure and b.base_el >= a.top_el - 1e-6 and not a.lift)
+
+    @staticmethod
+    def above(a, b):
+        """a stands on a structure above b."""
+        return a.on_structure and a.base_el >= b.top_el - 1e-6
 
     @staticmethod
     def _sel(item, sel):
@@ -663,6 +676,13 @@ class Layout:
                     if dist < need - 1e-6:
                         issues.append(("ERROR", f"{a.tag} / {b.tag}",
                                        f"spacing {dist:.1f} m < required {need:.1f} m"))
+                lifted = [(x, y_) for x, y_ in ((a, b), (b, a)) if self.above(x, y_) and y_.lift]
+                if lifted and polys_overlap(lifted[0][0].footprint(grow=0.3), lifted[0][1].footprint()):
+                    x, y_ = lifted[0]
+                    issues.append(("ERROR", f"{x.tag} / {y_.tag}",
+                                   f"{x.tag} stands above {y_.tag}: it blocks lifting the "
+                                   f"{y_.type} out for maintenance (keep the space above it free)"))
+                    continue
                 if self.z_separated(a, b):
                     continue
                 if polys_overlap(fa, fb):
@@ -680,6 +700,7 @@ class Layout:
                 elif polys_overlap(b.footprint(grow=b.clearance), fa):
                     issues.append(("WARN", f"{b.tag} / {a.tag}",
                                    f"{a.tag} inside {b.tag} access zone ({b.clearance:.1f} m)"))
+        issues += self.check_access_from_roads()
         # nozzle end inside another item's footprint -> nozzle blocked
         for it in self.items:
             for nz in it.nozzle_list():
@@ -695,6 +716,38 @@ class Layout:
                 if end not in nzmap:
                     issues.append(("ERROR", end, "connection end not found (TAG.NOZZLE)"))
         return issues
+
+    def roads(self):
+        """Road outlines: road items and site keep-out areas from a road layer."""
+        out = [(it.tag, it.footprint()) for it in self.items if it.type == "road" and it.pos is not None]
+        out += [(k["name"], k["poly"]) for k in self.keep_out if ROAD_NAME.search(k["name"])]
+        return out
+
+    def check_access_from_roads(self):
+        """Mobile crane access for items that are lifted out, and bundle pull areas that a
+        crane or bundle extractor can reach from a road (Bausbacher & Hunt; GAP 2.5.2)."""
+        reach = float(self.data.get("rules", {}).get("crane_reach", CRANE_REACH))
+        need = [it for it in self.items if it.pos is not None and (it.lift or it.keep_clear())]
+        if not need:
+            return []
+        roads = self.roads()
+        if not roads:
+            return [("INFO", "-", "no roads in the layout: crane access to "
+                     + ", ".join(it.tag for it in need)
+                     + " (lifting / bundle pulling) not checked - add a road or a site DXF road layer")]
+        out = []
+        for it in need:
+            if it.lift:
+                d, rd = min((poly_distance(it.footprint(), p), n) for n, p in roads)
+                if d > reach + 1e-6:
+                    out.append(("WARN", it.tag, f"{d:.1f} m from the nearest road ({rd}): beyond "
+                                f"{reach:.0f} m crane reach for lifting the {it.type} out"))
+            for z in it.keep_clear():
+                d, rd = min((poly_distance(z, p), n) for n, p in roads)
+                if d > reach + 1e-6:
+                    out.append(("WARN", it.tag, f"tube-bundle pull area {d:.1f} m from the nearest "
+                                f"road ({rd}): beyond {reach:.0f} m - point the pull area towards a road"))
+        return out
 
     # ------------------------------------------------------------ piping cost
     def line_weight(self, c):
@@ -733,6 +786,27 @@ class Layout:
             cost += L * c["_w"]
         return cost, length
 
+    def reach_excess(self):
+        """Sum of metres by which pumps, compressors and bundle pull areas lie beyond the
+        crane reach from the nearest road (0 when there are no roads)."""
+        roads = self._roads_cache
+        if not roads:
+            return 0.0
+        reach = self._reach
+        ex = 0.0
+        for it in self._reach_items:
+            areas = ([it.footprint()] if it.lift else []) + it.keep_clear()
+            for z in areas:
+                d = min(poly_distance(z, p) for p in roads)
+                if d > reach:
+                    ex += d - reach
+        return ex
+
+    def objective(self):
+        """Optimiser objective: weighted piping cost + a penalty for crane reach."""
+        cost, _ = self.pipe_cost()
+        return cost + self._reach_w * self.reach_excess() if self._roads_cache else cost
+
     def optimize(self, iters=30000, seed=7, step=None):
         """Simulated annealing on the positions of the movable items: minimise the
         weighted piping cost while keeping every placement rule (plot, zones,
@@ -742,8 +816,13 @@ class Layout:
             return None
         st = step or self.step
         rng = random.Random(seed)
-        cur, _ = self.pipe_cost()
-        start = cur
+        self._roads_cache = [p for _, p in self.roads()]
+        self._reach = float(self.data.get("rules", {}).get("crane_reach", CRANE_REACH))
+        self._reach_items = [i for i in self.items if i.lift or i.pull]
+        # one metre beyond crane reach costs as much as a metre of the costliest line x 2
+        self._reach_w = 2.0 * max([c["_w"] for c in self.connections] or [1.0])
+        start, _ = self.pipe_cost()
+        cur = self.objective()
         best, best_pos = cur, {i.tag: list(i.pos) for i in mov}
         T0 = max(cur * 0.01, 1.0)
         snap = lambda v: round(round(v / st) * st, 3)
@@ -764,7 +843,7 @@ class Layout:
                 ok = self._placement_ok(it, it.pos, self.items) and \
                     self._placement_ok(o, o.pos, self.items)
                 if ok:
-                    new, _ = self.pipe_cost()
+                    new = self.objective()
                 if not ok or not (new <= cur or rng.random() < math.exp(-(new - cur) / T)):
                     it.pos, o.pos = old, o_old
                     self._sync(it)
@@ -778,7 +857,7 @@ class Layout:
                     continue
                 it.pos = cand
                 self._sync(it)
-                new, _ = self.pipe_cost()
+                new = self.objective()
                 if new <= cur or rng.random() < math.exp(-(new - cur) / T):
                     cur = new
                 else:
@@ -790,7 +869,7 @@ class Layout:
         for i in mov:
             i.pos = best_pos[i.tag]
             self._sync(i)
-        _, length = self.pipe_cost()
+        best, length = self.pipe_cost()
         self.opt_result = {"start_cost": round(start, 1), "best_cost": round(best, 1),
                            "saving_pct": round(100 * (start - best) / start, 1) if start else 0.0,
                            "length_m": round(length, 1), "iterations": iters, "seed": seed}

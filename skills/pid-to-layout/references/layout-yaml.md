@@ -42,6 +42,7 @@ connections: [...]
 | `follow` | `{tag: P-402A, offset: [0, -2.6]}`: moves with its leader (spares, items on one structure) |
 | `on_structure` | `true`: stands on a structure; items entirely below it may share its plan area |
 | `pull` | `E` or `W`: end of a horizontal exchanger whose tube bundle is pulled; area `pull_length` (default L) is kept clear |
+| `lift` | `true` (default for `pump` and `compressor`): lifted out for maintenance, so nothing may stand above it, not even `on_structure`; `false` to switch off |
 | `groups` | list of group names used by `spacing` rules, e.g. `[process, reactor]` |
 | `nozzles` | list, see below |
 
@@ -115,7 +116,19 @@ class_factor: {A1: 1.0, B1: 1.5, C1: 2.5, R1: 4.0}
 | ERROR | connection refers to an unknown nozzle |
 | ERROR | spacing rule not met |
 | ERROR | an item stands in a tube-bundle pull area |
+| ERROR | an item stands on a structure above a pump or compressor (`lift`): it blocks lifting it out |
 | WARN  | an item stands inside another item's access zone |
+| WARN  | a pump or compressor is further than the crane reach from a road |
+| WARN  | a tube-bundle pull area is further than the crane reach from a road |
+| INFO  | no roads in the layout: crane access not checked |
+
+Roads are `road` items and site keep-out areas whose name or layer contains ROAD, WEG, STRAAT,
+ROUTE or STREET. The crane reach is 15 m unless set:
+
+```yaml
+rules:
+  crane_reach: 15   # m, from the road edge to the pump / compressor / pull area
+```
 
 ## `drawing` (optional)
 
